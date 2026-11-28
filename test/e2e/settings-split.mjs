@@ -34,14 +34,14 @@ async function open({ vp = FM[0].vp, theme = "light", reduce = false } = {}) {
 /* attend la fin des animations des cartes (fondu de 0,22 s) avant de mesurer une position */
 const settled = async (page) => { await sleep(150); await page.waitForFunction(() => !document.getAnimations().some((a) => a.playState === "running" && a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest("#settings-modal-overlay") && a.effect.getComputedTiming().iterations !== Infinity), { timeout: 6000 }); await sleep(80); };
 const openSettings = async (page) => { await page.evaluate(() => window.openSettingsModal()); await page.waitForSelector("#settings-modal-overlay.active", { timeout: 8000 }); await sleep(1400); };
-const IDS = ["grp-tours", "j-method", "p1-flash", "tpx-trainings", "p1-catalogs", "grp-theme", "tpx-actions", "grp-account"];
-const LABELS = ["Mes tours", "Méthode des J", "Flashcards", "Entraînements", "Listes personnalisables", "Thème et police", "Autres actions", "Mon compte"];
+const IDS = ["grp-tours", "j-method", "p1-flash", "tpx-trainings", "p1-catalogs", "grp-theme", "tpx-actions", "p1-planning", "grp-account"];
+const LABELS = ["Mes tours", "Méthode des J", "Flashcards", "Entraînements", "Listes personnalisables", "Thème et police", "Autres actions", "Planning", "Mon compte"];
 const GROUPS = { "grp-tours": ["tours", "confidence-scale", "extended-tours"], "grp-theme": ["p1-theme", "p1-font"], "grp-account": ["account", "p1-onboarding"] };
 
 try {
   /* ═════════ SP1 : PC et iPad ═════════ */
   for (const f of FM.filter((x) => !x.ph)) for (const theme of f.id === "PC" ? ["light", "dark", "pastel"] : ["light"]) {
-    await S(`SP1-${f.id}-${theme}`, `Paramètres (${f.label}, ${theme}) : fenêtre de taille fixe, sommaire à gauche (8 rubriques dont 3 groupes), UNE rubrique à droite, retour en haut à chaque changement, même hauteur de départ, « Revoir la présentation » seulement avec « Mon compte »`, async () => {
+    await S(`SP1-${f.id}-${theme}`, `Paramètres (${f.label}, ${theme}) : fenêtre de taille fixe, sommaire à gauche (9 rubriques dont 3 groupes, « Planning » juste avant « Mon compte »), UNE rubrique à droite, retour en haut à chaque changement, même hauteur de départ, « Revoir la présentation » seulement avec « Mon compte »`, async () => {
       const { page } = await open({ vp: f.vp, theme });
       await openSettings(page);
       const vw = f.vp.width, vh = f.vp.height, expW = Math.min(1020, 0.94 * vw), expH = Math.min(740, 0.9 * vh);
@@ -127,7 +127,7 @@ try {
       assert(L.bodyD === "none" && L.sideD !== "none" && /ph-list/.test(L.cls) && !L.over, "liste : " + JSON.stringify(L));
       assert(Math.abs(L.h - Math.min(0.92 * 844, 900)) <= 1.5, "hauteur de la fenêtre : " + L.h);
       const items = await page.evaluate(() => [...document.querySelectorAll(".p1-set-it")].map((b) => { const cs = getComputedStyle(b); return { t: b.textContent.trim(), chev: getComputedStyle(b.querySelector(".p1-set-it-chev")).display, bd: cs.borderTopWidth, rad: cs.borderTopLeftRadius, w: Math.round(b.getBoundingClientRect().width), sw: Math.round(document.querySelector(".p1-set-side").clientWidth) }; }));
-      assert(items.length === 8 && items.every((x) => x.chev !== "none" && x.bd === "1px" && parseFloat(x.rad) >= 12 && x.w >= x.sw - 60), "cartes de la liste : " + JSON.stringify(items.slice(0, 2)));
+      assert(items.length === 9 && items.every((x) => x.chev !== "none" && x.bd === "1px" && parseFloat(x.rad) >= 12 && x.w >= x.sw - 60), "cartes de la liste : " + JSON.stringify(items.slice(0, 2)));
       await shot(page, `tel-liste-${theme}`);
       await page.tap('.p1-set-it[data-id="grp-theme"]'); await sleep(900);
       const S1 = await rect();

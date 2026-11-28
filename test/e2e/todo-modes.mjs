@@ -28,7 +28,9 @@ async function ouvrir({ compact = false, couleur = "#6366f1", nom = "Ventilation
   if (compact) { await page.evaluate((uid) => { localStorage.setItem("toursViewMode__" + uid, "compact"); window.applyToursModeToStats(); window.renderItemsTable(); }, u.uid); await sleep(600); }
   page.__erreurs = []; page.on("pageerror", (e) => page.__erreurs.push(String(e.message || e)));
   await waitFor(() => page.evaluate(() => document.querySelectorAll("#checklist-items .checklist-item").length === 2), { timeout: 25000 });
-  await page.click("#global-todo-btn"); await page.waitForSelector("#global-todo-overlay.active", { timeout: 8000 }); await sleep(900);
+  await page.click("#global-todo-btn"); await page.waitForSelector("#global-todo-overlay.active", { timeout: 8000 }); await sleep(600);
+  /* le panneau s'ouvre sur « Aujourd'hui » : la liste est dans l'onglet « À planifier » (vrai clic) */
+  await page.waitForSelector('#tpx-td-tabs [data-tdv="liste"]', { visible: true, timeout: 8000 }); await page.click('#tpx-td-tabs [data-tdv="liste"]'); await sleep(500);
   return { u, page };
 }
 const boite = (id) => `#checklist-items [data-todo-id="${id}"] .checklist-checkbox`;

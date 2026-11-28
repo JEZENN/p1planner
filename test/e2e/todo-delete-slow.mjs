@@ -16,7 +16,9 @@ try {
     const { page, ctx } = await openPage(browser, u);
     try {
       await page.evaluate(() => { const o = document.getElementById("tpx-onb-overlay"); if (o) o.remove(); });
-      await page.evaluate(() => document.getElementById("global-todo-btn").click()); await page.waitForSelector("#global-todo-overlay.active", { timeout: 8000 }); await sleep(900);
+      await page.evaluate(() => document.getElementById("global-todo-btn").click()); await page.waitForSelector("#global-todo-overlay.active", { timeout: 8000 }); await sleep(600);
+      /* le panneau s'ouvre sur « Aujourd'hui » : la liste est dans l'onglet « À planifier » (vrai clic) */
+      await page.waitForSelector('#tpx-td-tabs [data-tdv="liste"]', { visible: true, timeout: 8000 }); await page.click('#tpx-td-tabs [data-tdv="liste"]'); await sleep(500);
       await page.waitForSelector('.checklist-item[data-todo-id="t1"]', { timeout: 10000 });
       const cdp = await page.createCDPSession();
       await cdp.send("Network.enable");

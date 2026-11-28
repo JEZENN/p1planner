@@ -35,7 +35,8 @@ async function ouvrir({ vp = PC, theme = "light", reduce = false } = {}) {
   await waitFor(() => page.evaluate(() => document.querySelectorAll("#checklist-items .checklist-item").length === 6 && (window.userData.trainings || []).length === 2), { timeout: 25000 });
   return { u, page };
 }
-const ouvrirPanneau = async (page) => { await page.click("#global-todo-btn"); await page.waitForSelector("#global-todo-overlay.active", { timeout: 8000 }); await sleep(900); };
+/* le panneau s'ouvre sur « Aujourd'hui » : la liste est dans l'onglet « À planifier » (vrai clic) */
+const ouvrirPanneau = async (page) => { await page.click("#global-todo-btn"); await page.waitForSelector("#global-todo-overlay.active", { timeout: 8000 }); await sleep(600); await page.waitForSelector('#tpx-td-tabs [data-tdv="liste"]', { visible: true, timeout: 8000 }); await page.click('#tpx-td-tabs [data-tdv="liste"]'); await sleep(500); await sleep(300); };
 const boite = (id) => `#checklist-items [data-todo-id="${id}"] .checklist-checkbox`;
 /* la case est d'abord amenée à l'écran et la page laissée se stabiliser : un défilement tardif fermerait le popover (comportement voulu) */
 const cliquerBoite = async (page, id) => { await page.evaluate((s) => document.querySelector(s).scrollIntoView({ block: "center", behavior: "instant" }), boite(id)); await sleep(450); await page.click(boite(id)); await sleep(700); };

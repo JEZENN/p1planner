@@ -1018,3 +1018,53 @@ Exécuté pour de vrai (vraie page, émulateurs Auth+Firestore, Chrome headless 
 - [x] Suites voisines rejouées sans échec : `top-greeting` 22, `logo-couronne` 12, `header-slide` 3, `skeleton` 23, `menus-pastille` 10, `skel-flash` 5, `skel-deconnecte` 11, `skel-barre` 3, `save-bar` 5 (rechargement sur réseau lent compris : `top-greeting` TP5, `skeleton`).
 - [x] Captures : téléphone 390 px (clair, sombre, pastel ; pendant et après) `docs/captures-15-10/salutation-logo-390-*.png` ; iPad 820 px et ordinateur 1366 px (pendant) `docs/captures-15-10/salutation-logo-{820,1366}-clair-pendant.png`.
 - [ ] Non testé : Safari, Firefox, vrai téléphone / vrai iPad (émulation tactile seulement).
+
+## Vue Semaine du Planning
+Données d'abord (`test/e2e/semaine-donnees.mjs`, 8/8) — vraie page + émulateurs, coupures par le proxy (jamais le mode hors ligne du navigateur) :
+- [x] SD1 ajout, modification, déplacement (glisser à la souris), suppression (Suppr) : justes sur le serveur ; statut, notes, `updatedAt` du jour et autre jour intacts ; un changement de statut du jour (même enregistrement que la fenêtre « Organisation de la journée ») garde l'agenda ; file locale vidée.
+- [x] SD2 deux appareils ajoutent en même temps le même jour : les deux ajouts gardés, sur le serveur et sur les deux écrans.
+- [x] SD3 suppression sur A pendant une modification sur B : supprimée partout, sans résurrection ; files vidées.
+- [x] SD4 coupure réseau pendant un ajout : affiché tout de suite, rien sur le serveur, page pas en lecture seule ; envoyé au retour du réseau.
+- [x] SD5 rechargement (réseau coupé) avec ajout + suppression en attente : envoyés au retour du réseau, l'entrée supprimée ne revient pas.
+- [x] SD6 même milliseconde forcée (horloge figée sur les deux appareils) : les deux entrées gardées.
+- [x] SD7 version précédente du site (servie à côté) + nouvelle version ouvertes : la version précédente change le statut du jour (champ `agenda` effacé), la nouvelle le réécrit ; rien de perdu.
+- [x] SD8 fusion entrée par entrée (fonction) : union, plus récent, suppression prioritaire dans les deux sens, égalité → cet appareil, doublons d'un même identifiant.
+- [x] Contre-épreuve sur une copie volontairement cassée (sauvegarde du jour remise en `merge: false`, rattrapage désactivé) : SD1 et SD7 échouent.
+
+Écrans et gestes (`test/e2e/semaine-ecrans.mjs`, 21/21) :
+- [x] WE1 téléphone 390 px tactile : jour par jour, balayage → jour suivant, aucun débordement, icône du titre absente.
+- [x] WE2 iPad tactile 768 / 820 / 1024 / 1180 px : colonnes ≥ 180 px, défilement horizontal dans la carte, page sans débordement, colonne des heures fixe, toucher 15 h → « Nouveau créneau » à 15:00.
+- [x] WE3 ordinateur 1280 / 1440 / 1920 px : en-tête sur une ligne, interrupteur à droite, en-têtes de jour collés sous le header au défilement.
+- [x] WE4 sélection (pas de cadre bleu du navigateur après une touche), Ctrl + C / case vide / Ctrl + V, case vide rognée entre deux créneaux, Échap, Suppr (serveur).
+- [x] WE5 clic droit sur une case (Modifier, Copier, Supprimer), sur une case vide (« Rien à coller » grisé), flèches, Échap, clic à côté.
+- [x] WE6 glisser groupé vers un jour sans place : rien ne bouge, avis ; copie tenue translucide, pastille « 2 » non rognée. WE6b glisser sur la flèche › : repère « Semaine suivante », case au lundi suivant.
+- [x] WE7 au doigt (iPad) : glisser immédiat, appui long = menu qui reste ouvert, aucune fenêtre derrière. WE7b appui sur l'encadré « Valider un tour + la tâche » : niveaux dépliés.
+- [x] WE8 cours relié : suggestion par numéro, titre « Cours 1 - … » verrouillé, ⌫ l'efface, titre vide refusé ; mode détaillé : tâche faite + fenêtre du tour. WE8c mode compact : niveaux, tour rapide enregistré (niveau 4), tâche faite, dernier niveau entouré au menu suivant.
+- [x] WE9 To-Do « Tout déplacer » (entraînement relié) → To-Do vidée ; Fait → étape note (« 12,5 » affichée), Échap garde l'ancienne note, À refaire + 16,75 + Entrée enregistre (serveur) ; Relu ferme sans note.
+- [x] WE10 « Tout déplacer » vers un jour à 38 entrées : 40 dans le jour, 1 tâche reste dans la To-Do + avis ; « Tout supprimer » (confirmation) : tâches archivées sur le serveur ; To-Do vide → bulle, aucune fenêtre.
+- [x] WE11 Paramètres : rubrique « Planning » juste avant « Mon compte » ; Hebdomadaire → `planningDefaultView: 'week'` sur le compte, un 2e appareil ouvre le planning en semaine.
+- [x] WE12 thèmes sombre et pastel : grille et fenêtre « Plage horaire » sans erreur JS (le clair est couvert par tous les autres scénarios).
+
+Suites voisines rejouées : `smoke` 1, `todo-cible` 9, `todo-modes` 8, `todo-pin` 21, `todo-icone` 5, `todo-delete-slow` 1, `settings-split` 12 (mis à jour : 9 rubriques avec « Planning »), `settings-persist` 1, `theme-settings` 13, `header-slide` 3, `top-greeting` 22, `greet-logo` 36, `skeleton` 23, `data-durability` 9, `j-day-groups` 4, `work-sessions` 11, `save-bar` 5, `logo-couronne` 12, `train-score` 36/37 (TS12 mis à jour pour les Nouveautés v8).
+- [ ] `train-score` TH5 (téléphone 375 px, en-tête du cahier) : échoue aussi sur la version précédente, sans lien avec la vue Semaine.
+- [x] Sélecteur « Mois » / « Année » du planning masqué (décision confirmée) : `mois-icone` réécrit (masqué en vue Mois et en vue Semaine, 1600 px en clair / sombre / pastel, iPad 1180, téléphone 390 ; 5/5, contre-épreuve sur la version précédente : 5 échecs) ; `menus-pastille` ne teste plus ces deux menus (7/7 : « Cours par page », « Entraînements par page », légendes, sélecteur masqué).
+- [ ] Instables relancées avec succès : `data-durability` D9a, `logo-couronne` CO2, `work-sessions` T1 (échec ×2 puis réussite ×3).
+- [ ] Non testé : Safari, Firefox, vrai iPad / vrai téléphone (émulation tactile), vrai Android (menu natif), rendu visuel détaillé (à vérifier par Jean).
+
+## To-Do List « Aujourd'hui » | « À planifier », marqueurs 20 jours, logo P1P
+Vraie page + émulateurs (Auth 9198, Firestore 8280), ordinateur 1440, iPad tactile 1024×1366 et 820×1180, téléphone 390×844.
+
+Nouvelles suites :
+- [x] `todo-aujourdhui` 14/14 : onglets (ouverture sur « Aujourd'hui », pas d'animation rejouée), pastilles rouge / bleue (barre de navigation et raccourci de l'en-tête), haut fixe, sélection, clic droit / appui long, Suppr, Échap par étapes, préchauffage, survol de l'en-tête de jour (bleu), pastille « J » à gauche sans chevauchement (ordinateur, iPad, téléphone).
+- [x] `todo-donnees` 12/12 : MD1–MD4 suppression de tâches sur deux appareils (aucune résurrection, `archivedAt`), PG1–PG4 marqueurs de plus de 20 jours (fusion, purge une fois par session, rien en lecture seule ni hors ligne, file locale), VS1 Mois → Semaine garde la semaine, VS2 iPad 1024 / 820 : marge 6 / 8 px et ombre de la colonne fixe (mesure au pixel), VM1 menu de validation 2 × 5, 240 px.
+- [x] `logo-p1p` 3/3 : case du logo de même taille qu'avant (ancienne version servie à côté) sur 5 pages, ordinateur et téléphone, tracé ECG sans croix, « P1P » dans la tuile, sans fond / ombre / arrondi, thèmes sombre et pastel, JavaScript désactivé ; icônes (tailles, fonds, .ico 16 / 32 / 48, manifeste).
+- [x] `logo-couronne` 12/12 (couronne au coin du dessin).
+- [x] Contre-épreuves : VS2 avec l'ombre retirée (`SANS_OMBRE=1`) échoue ; PG3 sans la garde de lecture seule échoue (PG2 reste vert sans la garde : les Rules refusent déjà l'écriture).
+
+Corrections trouvées par la non-régression :
+- [x] Halo d'une entrée ajoutée hors de l'écran : le défilement était annulé par le verrou de défilement pendant la fermeture de la fenêtre (WE13d) → case amenée à l'écran une fois la page déverrouillée.
+- [x] Préchauffage de la To-Do pendant l'ouverture d'une autre fenêtre : image suivante retardée de plusieurs centaines de millisecondes (mesuré) → plus de préchauffage tant qu'une fenêtre est ouverte.
+
+Suites rejouées sur la nouvelle version (tests mis à jour pour l'onglet « À planifier » et les Nouveautés v8) : `semaine-ecrans` 27, `semaine-donnees` 8, `todo-cible` 9, `todo-modes` 8, `todo-delete-slow` 1, `todo-pin` 21, `evol-31-10` 25, `retouches-15-10` 12, `note-checklist` 36, `pomodoro` 34, `streak` 13, `theme-font-empty` 32, `scrollbar-lock-visual` 2, `perso-delete-slow` 2, `caret` 11, `skeleton` 23, `train-score` 36/37, plus la série complète précédente (`battery`, `course-add`, `data-durability`, `greet-logo`, `top-greeting`, etc.).
+- [ ] Échecs déjà présents sur la version précédente (rejoués sur la copie `rollback/public-avant-todo-aujourdhui`) : `tours-lock` TL11, `work-sessions` T1, `work-ui` H-A, H-B, P1-light / P1-dark, P3, S6 (sensible à la charge : 3 échecs sur 3 sur la version précédente), `train-score` TH5, TH10-rm lancé seul (2 échecs sur 3 sur la version précédente ; vert dans la suite complète).
+- [ ] Non testé : Safari, Firefox, vrai iPad / vrai téléphone (émulation tactile), rendu des icônes sur l'écran d'accueil d'un vrai téléphone.

@@ -19,7 +19,8 @@ try {
   // Un compte neuf ouvre automatiquement l'onboarding (son propre verrou de scroll,
   // propriétaire "tpxPersoOnboarding") -- on le ferme par son vrai bouton Passer, comme un
   // utilisateur réel, pour repartir d'un état déverrouillé avant de tester CE verrou-ci.
-  await sleep(400);
+  /* il apparaît environ 0,4 à 0,6 s après le chargement : on l'attend jusqu'à 3 s */
+  await page.waitForFunction(() => !!document.getElementById("tpx-onb-skip"), { timeout: 3000 }).catch(() => {});
   const hasOnboarding = await page.evaluate(() => !!document.getElementById("tpx-onb-skip"));
   if (hasOnboarding) {
     await page.evaluate(() => document.getElementById("tpx-onb-skip").click());

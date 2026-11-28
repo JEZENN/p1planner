@@ -332,8 +332,8 @@ try {
   });
 
   /* ═════════ PM10 : aide et Nouveautés ═════════ */
-  await S("PM10", "aide « Ma journée de travail » : ligne Pomodoro ; Nouveautés : entrée en tête avec icône en dégradé ; AUCUNE pastille pour un compte qui avait tout vu ; clé inchangée (whatsNewSeen_v7)", async () => {
-    const { u, page } = await open(FORMATS[0], { prefs: { whatsNewSeen_v7: true } });
+  await S("PM10", "aide « Ma journée de travail » : ligne Pomodoro ; Nouveautés : entrée Pomodoro avec icône en dégradé, suivie de « Police et thème » ; AUCUNE pastille pour un compte qui avait tout vu (clé actuelle whatsNewSeen_v8)", async () => {
+    const { u, page } = await open(FORMATS[0], { prefs: { whatsNewSeen_v8: true } });
     await page.evaluate(() => openHelpModal("stats-daily")); await sleep(600);
     const h = await page.evaluate(() => { const li = [...document.querySelectorAll("#helpModalBody li")].find((x) => /Méthode Pomodoro/.test(x.textContent)); const all = [...document.querySelectorAll("#helpModalBody li")].map((x) => x.querySelector("strong") ? x.querySelector("strong").textContent : ""); return { txt: li && li.textContent.replace(/\s+/g, " ").trim(), pos: all.indexOf("Méthode Pomodoro"), last: all.length - 1, title: document.getElementById("helpModalTitle").textContent }; });
     assert(h.txt && /45 min de concentration, 15 min de pause/.test(h.txt) && /plein écran/.test(h.txt), "ligne d'aide : " + h.txt);
@@ -341,13 +341,13 @@ try {
     assert(h.title === "Ma journée de travail", "titre de l'aide : " + h.title);
     await page.evaluate(() => closeHelpModal({ target: document.getElementById("helpModalOverlay"), currentTarget: document.getElementById("helpModalOverlay") })); await sleep(400);
     await sleep(2500);
-    const n = await page.evaluate(() => { const s = [...document.querySelectorAll(".whats-new-modal-body .whats-new-section")]; const f = s[1]; const ic = f.querySelector(".whats-new-section-icon"); return { h: f.querySelector("h4").textContent, p: f.querySelector("p").textContent.replace(/\s+/g, " ").trim(), icon: f.querySelector("i").className, bg: getComputedStyle(ic).backgroundImage, second: s[2].querySelector("h4").textContent, badge: document.getElementById("whats-new-badge").classList.contains("show"), dot: document.getElementById("avatar-whatsnew-dot").classList.contains("show") }; });
+    const n = await page.evaluate(() => { const s = [...document.querySelectorAll(".whats-new-modal-body .whats-new-section")]; const i = s.findIndex((x) => x.querySelector("h4").textContent === "Méthode Pomodoro"), f = s[Math.max(0, i)]; const ic = f.querySelector(".whats-new-section-icon"); return { h: f.querySelector("h4").textContent, p: f.querySelector("p").textContent.replace(/\s+/g, " ").trim(), icon: f.querySelector("i").className, bg: getComputedStyle(ic).backgroundImage, second: s[i + 1] ? s[i + 1].querySelector("h4").textContent : "", badge: document.getElementById("whats-new-badge").classList.contains("show"), dot: document.getElementById("avatar-whatsnew-dot").classList.contains("show") }; });
     assert(n.h === "Méthode Pomodoro" && n.icon.includes("fa-stopwatch") && /linear-gradient/.test(n.bg), "entrée Nouveautés : " + JSON.stringify(n));
     assert(n.p === "Travaille par périodes de concentration entrecoupées de courtes pauses. Dans le Tableau de bord, la case Méthode Pomodoro lance une concentration en un clic ; ouvre-la pour régler les durées, la séance et la sonnerie.", "texte : " + n.p);
     assert(n.second === "Police et thème dans les Paramètres", "2e entrée : " + n.second);
     assert(!n.badge && !n.dot, "une pastille de notification s'est allumée : " + JSON.stringify(n));
     const keys = Object.keys((await adb.doc(`users/${u.uid}/settings/preferences`).get()).data()).filter((k) => /^whatsNew/.test(k));
-    assert(keys.join() === "whatsNewSeen_v7", "clés « vu » : " + keys.join());
+    assert(keys.join() === "whatsNewSeen_v8", "clés « vu » : " + keys.join());
   });
 
   /* ═════════ PM11 : icônes des titres des fenêtres « Temps de travail » / « Entraînements du jour » ═════════ */

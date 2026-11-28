@@ -38,7 +38,8 @@ async function open({ vp = FM[0].vp, theme = "light", courses = 2, seed = null, 
   await sleep(500);
   return { u, page };
 }
-const openTodo = async (page) => { await page.evaluate(() => document.getElementById("global-todo-btn").click()); await page.waitForSelector("#global-todo-overlay.active", { timeout: 8000 }); await sleep(900); };
+/* le panneau s'ouvre sur « Aujourd'hui » : la liste est dans l'onglet « À planifier » (vrai clic) */
+const openTodo = async (page) => { await page.evaluate(() => document.getElementById("global-todo-btn").click()); await page.waitForSelector("#global-todo-overlay.active", { timeout: 8000 }); await page.waitForSelector('#tpx-td-tabs [data-tdv="liste"]', { visible: true, timeout: 8000 }); await sleep(400); await page.click('#tpx-td-tabs [data-tdv="liste"]'); await sleep(600); };
 const openSettings = async (page) => { await page.evaluate(() => window.openSettingsModal()); await page.waitForSelector("#settings-modal-overlay.active", { timeout: 8000 }); await sleep(1500); };
 
 try {
@@ -148,6 +149,7 @@ try {
     await S("EV3-vide-" + theme, `to-do vide (${theme}) : cadre en pointillés arrondi, pastille violette 56 px inclinée avec halo qui respire, titre et texte exacts`, async () => {
       const { page } = await open({ theme, page0: "planning" });
       await page.waitForSelector("#checklist-items .p1-todo-empty", { timeout: 15000 });
+      await openTodo(page);
       const e = await page.evaluate(() => {
         const box = document.querySelector("#checklist-items .p1-todo-empty"), cs = getComputedStyle(box), ico = box.querySelector(".p1-empty-ico"), ic = getComputedStyle(ico), vis = box.querySelector(".p1-empty-visual"), hv = getComputedStyle(vis, "::before");
         const r = ico.getBoundingClientRect(), bb = box.getBoundingClientRect(), cb = document.querySelector(".checklist-card").getBoundingClientRect();

@@ -228,12 +228,12 @@ try {
   }
 
   /* ═════════════ NV1 : Nouveautés — l'entrée est là, sans nouvelle notification ═════════════ */
-  await S("NV1", "Nouveautés : entrée « Police et thème dans les Paramètres » en tête, sans étiquette « Cette semaine » ni émojis dans les titres ; un compte qui a déjà lu les Nouveautés ne revoit AUCUNE pastille ; la clé « vu » n'a pas changé", async () => {
+  await S("NV1", "Nouveautés : entrée « Police et thème dans les Paramètres » présente, sans étiquette « Cette semaine » ni émojis dans les titres ; un compte qui a déjà lu les Nouveautés ne revoit AUCUNE pastille ; la clé « vu » n'a pas changé", async () => {
     const u = await mkUser({ courses: 1 });
-    await adb.doc(`users/${u.uid}/settings/preferences`).set({ whatsNewSeen_v7: true }, { merge: true });
+    await adb.doc(`users/${u.uid}/settings/preferences`).set({ whatsNewSeen_v8: true }, { merge: true });
     const ctx = await openPage(browser, u); OPEN.push(ctx.ctx); const page = ctx.page; page.setDefaultNavigationTimeout(120000); await page.bringToFront();
     await page.waitForFunction(() => window.currentUser && document.getElementById("user-avatar"), { timeout: 60000 }); await sleep(4000); await clean(page);
-    const r = await page.evaluate(() => { const s = [...document.querySelectorAll(".whats-new-modal-body .whats-new-section")][2];   // 1re = « Note tes entraînements » (29/10), 2e = « Méthode Pomodoro » (27/10) ; « Police et thème » est la 3e
+    const r = await page.evaluate(() => { const s = [...document.querySelectorAll(".whats-new-modal-body .whats-new-section")][4];   // vue Semaine, To-Do reliée au planning, « Note tes entraînements », « Méthode Pomodoro », puis « Police et thème » (5e)
       return { h: s.querySelector("h4").textContent, p: s.querySelector("p").textContent.replace(/\s+/g, " ").trim(), ic: s.querySelector(".whats-new-section-icon i").className, badge: document.getElementById("whats-new-badge").classList.contains("show"), dot: document.getElementById("avatar-whatsnew-dot").classList.contains("show"), tags: [...document.querySelectorAll(".whats-new-version-tag")].map((t) => t.textContent.trim()), titles: [...document.querySelectorAll(".whats-new-modal-body .whats-new-section h4")].map((h) => h.textContent), first: document.querySelector(".whats-new-modal-body").firstElementChild.className }; });
     assert(r.h === "Police et thème dans les Paramètres", "titre : " + r.h);
     assert(r.p === "Dans Paramètres, choisis ta police d'écriture (Classique, Journal ou Arrondie) et ton thème (clair, sombre ou pastel). Le bouton du thème n'est plus dans l'en-tête : tout se règle au même endroit, et ton choix te suit sur tous tes appareils.", "texte : " + r.p);
@@ -242,7 +242,7 @@ try {
     assert(r.titles.length >= 6 && r.titles.every((t) => !/\p{Extended_Pictographic}/u.test(t)), "émojis dans les titres : " + JSON.stringify(r.titles));
     assert(!r.badge && !r.dot, "une pastille de notification est apparue : " + JSON.stringify(r));
     const keys = Object.keys((await adb.doc(`users/${u.uid}/settings/preferences`).get()).data()).filter((k) => /^whatsNew/.test(k));
-    assert(keys.join() === "whatsNewSeen_v7", "clés « vu » : " + keys.join());
+    assert(keys.join() === "whatsNewSeen_v8", "clés « vu » : " + keys.join());
     // ouvrir la fenêtre ne réécrit rien d'autre et la même clé reste la seule
     await page.evaluate(() => window.openWhatsNewModal && window.openWhatsNewModal()); await sleep(700);
     const vis = await page.evaluate(() => { const o = document.getElementById("whatsNewModalOverlay"); const h = o.querySelector(".whats-new-section h4").getBoundingClientRect(); return o.classList.contains("active") && h.height > 0; });

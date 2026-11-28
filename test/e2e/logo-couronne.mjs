@@ -1,4 +1,4 @@
-/* Couronne Premium au coin de l'icône du logo : visible seulement pour un abonné Premium actif, cliquable (vers Compte Premium), effet de survol.
+/* Couronne Premium au coin haut-droit du dessin du logo (tuiles) : visible seulement pour un abonné Premium actif, cliquable (vers Compte Premium), effet de survol.
    Vraie page + émulateurs ; survol et clic à la souris (vrais événements) ; l'état Premium vient de entitlements/{uid} (jamais écrit par la page).
    Lancer : node test/e2e/logo-couronne.mjs */
 import "./env-e2e.mjs";
@@ -14,8 +14,9 @@ const degager = (page) => page.evaluate(() => { const o = document.getElementByI
 const membre = () => document.body.classList.contains("p1-premium-member");
 const etat = (page) => page.evaluate(() => {
   const c = document.getElementById("logo-crown"), ic = document.querySelector(".logo-icon"), lg = document.querySelector(".logo");
-  const cs = getComputedStyle(c), r = c.querySelector("i").getBoundingClientRect(), ri = ic.getBoundingClientRect(), rl = lg.getBoundingClientRect();   // r = le dessin de la couronne lui-même
-  return { visible: cs.display !== "none" && r.width > 0, href: c.getAttribute("data-href"), cx: r.left + r.width / 2, cy: r.top + r.height / 2, ix: ri.right, iy: ri.top, logoL: rl.left, logoT: rl.top, logoW: rl.width, transform: cs.transform, filter: cs.filter, hautEcran: r.top };
+  const cs = getComputedStyle(c), r = c.querySelector("i").getBoundingClientRect(), ri = ic.getBoundingClientRect(), rl = lg.getBoundingClientRect();
+  const tuile = ic.querySelector('svg rect[x="38"][y="6"]'), rt = tuile ? tuile.getBoundingClientRect() : ri;   // coin haut-droit du dessin du logo (tuiles), pas de la case   // r = le dessin de la couronne lui-même
+  return { visible: cs.display !== "none" && r.width > 0, href: c.getAttribute("data-href"), cx: r.left + r.width / 2, cy: r.top + r.height / 2, ix: rt.right, iy: rt.top, logoL: rl.left, logoT: rl.top, logoW: rl.width, transform: cs.transform, filter: cs.filter, hautEcran: r.top };
 });
 
 await scenario("CO1 abonné Premium actif : la couronne est au coin haut-droit de l'icône du logo, et pointe vers Compte Premium", async () => {

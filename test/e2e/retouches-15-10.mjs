@@ -152,6 +152,8 @@ async function withTask(page) {
   await page.evaluate(() => { const i = document.getElementById("checklist-new-item"); i.value = "Tâche à supprimer"; document.getElementById("checklist-add-btn").click(); });
   await page.waitForFunction(() => document.querySelector(".checklist-item"), { timeout: 15000 });
   await page.evaluate(() => { if (window.openGlobalTodoDrawer) window.openGlobalTodoDrawer(); }); await sleep(700);
+  /* le panneau s'ouvre sur « Aujourd'hui » : la liste est dans l'onglet « À planifier » (vrai clic) */
+  await page.waitForSelector('#tpx-td-tabs [data-tdv="liste"]', { visible: true, timeout: 8000 }); await page.click('#tpx-td-tabs [data-tdv="liste"]'); await sleep(500);
 }
 /* La transition démarre un peu tard dans le navigateur de test : on échantillonne jusqu'à voir une valeur intermédiaire. */
 const seenAnimating = async (page, h0) => { const t0 = Date.now(); while (Date.now() - t0 < 900) { const v = await visibleItem(page); if (v && v.conn && (v.op < 0.999 || v.h < h0 - 0.5)) return true; if (!v) return false; await sleep(30); } return false; };
@@ -248,7 +250,8 @@ for (const [label, vp] of [["PC", { width: 1366, height: 900 }], ["téléphone 3
     const { page } = await page_({ viewport: vp });
     await page.evaluate(() => { document.body.style.minHeight = "4500px"; });
     const touch = !!vp.isMobile;
-    for (const pg of ["dashboard", "items", "entrainements", "planning"]) {
+    /* planning : pas d'icône de titre à 768 px et moins (vue Semaine, comme la référence) */
+    for (const pg of ["dashboard", "items", "entrainements"].concat(vp.width > 768 ? ["planning"] : [])) {
       await page.evaluate((p) => document.querySelector(`[data-page="${p}"]`).click(), pg); await sleep(500);
       // point de référence : celui d'un clic d'onglet
       await page.evaluate(() => window.scrollTo({ top: 700, behavior: "instant" })); await sleep(300);

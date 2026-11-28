@@ -274,6 +274,7 @@ try {
             return { sel, w: Math.round(rr.width), h: Math.round(rr.height), color: cs.color, shadow: cs.boxShadow, bg: cs.backgroundImage !== "none" ? "image" : cs.backgroundColor, oneLine: hr.height < (rr.height + 14), over: h2.scrollWidth > h2.clientWidth + 1 || hr.right > innerWidth + 1, help: !!h2.querySelector(".help-icon") };
           }, pg);
           assert(!r.missing, `[${w}] titre introuvable : ${r.missing}`);
+          if (pg === "planning" && w <= 768) { assert(r.w === 0 && r.h === 0 && !r.over, `[${w}] planning : l'icône du titre devrait être masquée (vue Semaine) : ${JSON.stringify(r)}`); continue; }
           assert(r.w === tile && r.h === tile && r.color === "rgb(255, 255, 255)" && r.shadow === "none" && r.bg !== "rgba(0, 0, 0, 0)" && r.oneLine && !r.over, `[${w}] ${pg} (${theme}) : ${JSON.stringify(r)}`);
         }
       }

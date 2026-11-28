@@ -1,4 +1,5 @@
-/* Pastilles d'icônes (légendes, en-têtes des menus déroulants) et barre de défilement du menu « Mois ».
+/* Pastilles d'icônes (légendes, en-têtes des menus déroulants « Cours par page » et « Entraînements par page »).
+   Le sélecteur « Mois » / « Année » du planning est masqué (vue Semaine) : vérifié ici et dans mois-icone.mjs.
    Vraie page + émulateurs, navigateur lancé SANS « --hide-scrollbars » (sinon aucune barre n'est dessinée et le test ne prouve rien),
    captures sans « captureBeyondViewport ». La géométrie de la barre est lue sur les PIXELS de la capture.
    Lancer : node test/e2e/menus-pastille.mjs   (PUBLIC_DIR=<copie « avant » pour la contre-épreuve ; MENUSHOTS=<préfixe> pour garder les captures) */
@@ -48,16 +49,10 @@ const pastilleEntete = (page, menuId) => page.evaluate((id) => {
 
 for (const theme of THEMES) {
   /* ═════════ M1 : pastille des en-têtes (Mois, Année, Cours par page, Entraînements par page) ═════════ */
-  await scenario(`M1-${theme} pastille dans l'en-tête des menus « Mois », « Année », « Cours par page » et « Entraînements par page » (${theme}) : case arrondie de 28 px, en-tête de 46 px`, async () => {
+  await scenario(`M1-${theme} pastille dans l'en-tête des menus « Cours par page » et « Entraînements par page » ; sélecteur « Mois » / « Année » du planning masqué (${theme}) : case arrondie de 28 px, en-tête de 46 px`, async () => {
     const page = await ouvrir(theme);
     await aller(page, "planning");
-    for (const [btn, menu] of [["month-dropdown-btn", "month-dropdown-menu"], ["year-dropdown-btn", "year-dropdown-menu"]]) {
-      await page.click("#" + btn); await sleep(500);
-      const p = await pastilleEntete(page, menu);
-      assert(p && p.w === 28 && p.h === 28 && p.rad === "8px" && p.hauteurEntete === 46, `${menu} : ` + JSON.stringify(p));
-      assert(theme !== "dark" || (rgb(p.fg).join() === "147,197,253" && /0\.18/.test(p.bg)), `${menu} (sombre) : ` + JSON.stringify(p));
-      await page.click("#" + btn); await sleep(400);
-    }
+    assert(await page.evaluate(() => { const d = document.querySelector("#page-planning .planning-date-selector"); return !d || getComputedStyle(d).display === "none"; }), "sélecteur Mois / Année visible dans le planning");
     await aller(page, "items");
     await page.click("#pagination-dropdown-btn"); await sleep(500);
     let p = await pastilleEntete(page, "pagination-dropdown-menu");
@@ -86,51 +81,11 @@ for (const theme of THEMES) {
     assert(m.length >= 1 && m.every((x) => x.w === 34 && x.h === 34 && x.rad === "10px"), "légende des entraînements : " + JSON.stringify(m));
     assert(page.__erreurs.length === 0, "erreurs JS : " + page.__erreurs.join(" | "));
   });
-
-  /* ═════════ M3 : barre de défilement du menu « Mois », lue sur les pixels ═════════ */
-  await scenario(`M3-${theme} menu « Mois » (${theme}) : barre dessinée dans le menu, sous l'en-tête, arrêtée avant l'arrondi du bas, sans flèches ; l'en-tête va jusqu'au bord droit (haut de liste et bas de liste)`, async () => {
-    const page = await ouvrir(theme);
-    await aller(page, "planning");
-    await page.click("#month-dropdown-btn"); await sleep(700);
-    const info = await page.evaluate(() => { const m = document.getElementById("month-dropdown-menu"), r = m.getBoundingClientRect(), h = m.querySelector(".custom-dropdown-header").getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height, sh: m.scrollHeight, ch: m.clientHeight, cw: m.clientWidth, off: m.offsetWidth, rad: getComputedStyle(m).borderTopLeftRadius, fondEntete: getComputedStyle(m.querySelector(".custom-dropdown-header")).backgroundColor, entete: h.height }; });
-    assert(info.sh > info.ch + 20, "le menu n'est pas défilable : " + JSON.stringify(info));
-    assert(info.off - info.cw >= 11 && info.off - info.cw <= 13, "largeur de la barre : " + (info.off - info.cw) + " px (attendu 12)");
-    const verifier = async (etat) => {
-      const clip = { x: Math.floor(info.x), y: Math.floor(info.y), width: Math.ceil(info.w), height: Math.ceil(info.h) };
-      const png = await page.screenshot({ clip, captureBeyondViewport: false, encoding: "base64" });
-      if (shot) fs.writeFileSync(`docs/captures-15-10/${shot}-mois-${theme}-${etat}.png`, Buffer.from(png, "base64"));
-      const W = clip.width, H = clip.height, xs = [W - 8, W - 6, W - 3];
-      const px = await lirePixels(page, png, xs);
-      const col = px.cols[W - 6];
-      const fond = col[Math.round(info.entete) + 3];   /* sous l'en-tête, au-dessus du début de la piste : fond du menu */
-      const ent = rgb(info.fondEntete);
-      /* en-tête : la bande de la barre (3 colonnes) a la couleur de l'en-tête sur toute sa hauteur, jusqu'au bord droit */
-      for (const x of xs) for (const y of [8, 22, 38]) assert(proche(px.cols[x][y], ent, 18), `${etat} : bande de l'en-tête à x=${x} y=${y} = ${px.cols[x][y]} au lieu de ${ent}`);
-      /* sous l'en-tête et dans le bas : le fond du menu (aucune flèche, aucun bouton) */
-      for (const y of [48, 49, 50, 51]) assert(proche(col[y], fond, 10), `${etat} : pixel ${y} (entre l'en-tête et la piste) = ${col[y]} ≠ fond ${fond}`);
-      for (const y of [H - 3, H - 5, H - 7, H - 9]) assert(proche(col[y], fond, 10), `${etat} : pixel ${y} (bas du menu) = ${col[y]} ≠ fond ${fond}`);
-      /* le pouce : couleur ≠ fond, entre 52 et H - 10 */
-      const pouce = []; for (let y = 52; y < H - 10; y++) if (!proche(col[y], fond, 12)) pouce.push(y);
-      assert(pouce.length > 40, `${etat} : pouce introuvable (${pouce.length} pixels)`);
-      assert(pouce[0] >= 52 && pouce[pouce.length - 1] <= H - 10, `${etat} : pouce de ${pouce[0]} à ${pouce[pouce.length - 1]} (hauteur ${H})`);
-      return { debut: pouce[0], fin: pouce[pouce.length - 1], H };
-    };
-    const haut = await verifier("haut");
-    await page.evaluate(() => { const m = document.getElementById("month-dropdown-menu"); m.scrollTop = m.scrollHeight; }); await sleep(400);
-    const bas = await verifier("bas");
-    assert(bas.debut > haut.debut + 10, `le pouce ne descend pas (${haut.debut} → ${bas.debut})`);
-    assert(page.__erreurs.length === 0, "erreurs JS : " + page.__erreurs.join(" | "));
-  });
 }
 
 /* ═════════ M4 : les autres menus restent entiers ═════════ */
-await scenario("M4 menus « Année », « Cours par page » et « Entraînements par page » : ouverts, ils s'affichent dans leur cadre, sans barre qui déborde de l'en-tête ni arrondi cassé", async () => {
+await scenario("M4 menu « Cours par page » : ouverts, ils s'affichent dans leur cadre, sans barre qui déborde de l'en-tête ni arrondi cassé", async () => {
   const page = await ouvrir("light");
-  await aller(page, "planning");
-  await page.click("#year-dropdown-btn"); await sleep(500);
-  const r = await page.evaluate(() => { const m = document.getElementById("year-dropdown-menu"), r = m.getBoundingClientRect(); return { h: Math.round(r.height), sh: m.scrollHeight, ch: m.clientHeight, ov: getComputedStyle(m).overflowY, rad: getComputedStyle(m).borderTopLeftRadius }; });
-  assert(r.sh <= r.ch + 1 && r.rad !== "0px", "menu Année : " + JSON.stringify(r));
-  await page.click("#year-dropdown-btn"); await sleep(300);
   await aller(page, "items");
   await page.click("#pagination-dropdown-btn"); await sleep(500);
   const p = await page.evaluate(() => { const m = document.getElementById("pagination-dropdown-menu"), r = m.getBoundingClientRect(); return { visible: r.height > 40 && getComputedStyle(m).visibility === "visible", sh: m.scrollHeight, ch: m.clientHeight, off: m.offsetWidth - m.clientWidth }; });

@@ -306,20 +306,20 @@ await S("H-D2", "compte déjà en compact sur téléphone 390 : pas de ligne Tou
 });
 
 /* ═══════════════════ Nouveautés ═══════════════════ */
-await S("N1", "Nouveautés : un compte qui avait lu la v6 revoit la pastille ; « Note tes entraînements », « Méthode Pomodoro », « Police et thème », puis « Flammes », puis « Sessions de travail » ; plus de pastille après lecture", async () => {
+await S("N1", "Nouveautés : un compte qui avait lu la v6 revoit la pastille ; « Planning : la vue Semaine », « To-Do List : reliée au planning », « Note tes entraînements », « Méthode Pomodoro », « Police et thème », puis « Flammes », puis « Sessions de travail » ; plus de pastille après lecture", async () => {
   const u = await mkUser();
   await adb.doc(`users/${u.uid}/settings/preferences`).set({ whatsNewSeen_v6: true }, { merge: true });
   const { page } = await openPage(browser, u);
   await page.bringToFront();
   await page.waitForFunction(() => window.currentUser, { timeout: 15000 });
   await sleep(2500);
-  assert(await page.evaluate(() => document.getElementById("whats-new-badge").classList.contains("show")), "pastille Nouveautés absente alors que la v7 n'est pas lue");
-  const h = await page.evaluate(() => [...document.querySelectorAll(".whats-new-modal-body .whats-new-section h4")].slice(0, 5).map((x) => x.textContent));
-  assert(/Note tes entraînements/.test(h[0]) && /Méthode Pomodoro/.test(h[1]) && /Police et thème/.test(h[2]) && /Flammes/.test(h[3]) && /Sessions de travail et entraînements/.test(h[4]), "ordre : " + JSON.stringify(h));
+  assert(await page.evaluate(() => document.getElementById("whats-new-badge").classList.contains("show")), "pastille Nouveautés absente alors que la v8 n'est pas lue");
+  const h = await page.evaluate(() => [...document.querySelectorAll(".whats-new-modal-body .whats-new-section h4")].slice(0, 7).map((x) => x.textContent));
+  assert(h[0] === "Planning : la vue Semaine" && h[1] === "To-Do List : reliée au planning" && /Note tes entraînements/.test(h[2]) && /Méthode Pomodoro/.test(h[3]) && /Police et thème/.test(h[4]) && /Flammes/.test(h[5]) && /Sessions de travail et entraînements/.test(h[6]), "ordre : " + JSON.stringify(h));
   await page.evaluate(() => window.openWhatsNewModal && window.openWhatsNewModal()); await sleep(600);
   await page.evaluate(() => window.closeWhatsNewModal && window.closeWhatsNewModal()); await sleep(1500);
   assert(!(await page.evaluate(() => document.getElementById("whats-new-badge").classList.contains("show"))), "pastille encore affichée après lecture");
-  assert((await adb.doc(`users/${u.uid}/settings/preferences`).get()).data().whatsNewSeen_v7 === true, "whatsNewSeen_v7 non enregistré");
+  assert((await adb.doc(`users/${u.uid}/settings/preferences`).get()).data().whatsNewSeen_v8 === true, "whatsNewSeen_v8 non enregistré");
 });
 
 /* ═══════════════════ Pastilles = vrais boutons ═══════════════════ */
