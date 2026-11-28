@@ -86,7 +86,7 @@ await S("LG3", "icônes : tailles, fonds, .ico 16 / 32 / 48, manifeste, favicon.
   const n = ico.readUInt16LE(4), dims = []; for (let i = 0; i < n; i++) dims.push(ico.readUInt8(6 + 16 * i));
   assert(ico.readUInt16LE(2) === 1 && dims.join(",") === "16,32,48", "favicon.ico : " + dims.join(","));
   const man = JSON.parse(fs.readFileSync("public/site.webmanifest", "utf8"));
-  assert(man.name === "P1Planner" && man.short_name === "P1Planner" && man.icons.some((i) => i.src === "/icon-192.png" && i.purpose === "maskable") && man.icons.some((i) => i.src === "/icon-512.png" && i.purpose === "maskable"), "manifeste : " + JSON.stringify(man));
+  assert(man.name === "P1Planner" && man.short_name === "P1Planner" && man.icons.some((i) => i.src === "/icon-192.png?v=2" && i.purpose === "maskable") && man.icons.some((i) => i.src === "/icon-512.png?v=2" && i.purpose === "maskable") && man.icons.every((i) => /\?v=2$/.test(i.src)), "manifeste : " + JSON.stringify(man));
   const svg = fs.readFileSync("public/favicon.svg", "utf8");
   assert(/viewBox="3 4 57 57"/.test(svg) && />P1P</.test(svg) && /#5b21b6/.test(svg) && /<polyline points="36,45 40,45 42.5,38 45.5,52 48.5,40 50.5,45 58,45"/.test(svg) && !/x="45.6"/.test(svg), "favicon.svg");
   /* fonds : coin transparent (96), blanc (180 / 192 / 512), dessin violet au centre ; rendu dans le navigateur */
@@ -107,10 +107,10 @@ await S("LG3", "icônes : tailles, fonds, .ico 16 / 32 / 48, manifeste, favicon.
   assert(px["favicon-96x96.png"].coin[3] === 0, "96 : coin non transparent " + px["favicon-96x96.png"].coin);
   for (const f of ["apple-touch-icon.png", "icon-192.png", "icon-512.png"]) assert(px[f].coin.join() === "255,255,255,255", f + " : coin " + px[f].coin);
   for (const f of Object.keys(tailles)) { const [r, g, b] = px[f].centre; assert(r > 90 && r < 150 && g < 80 && b > 200, f + " : centre " + px[f].centre); }
-  /* pages : liens vers les mêmes fichiers qu'avant */
+  /* pages : mêmes fichiers qu'avant, adresses versionnées (?v=2) pour que le cache d'icônes du navigateur se renouvelle */
   for (const nom of ["index.html", "auth.html", "comptepremium.html", "admin.html", "mentions-legales.html", "tableur.html"]) {
     const h = fs.readFileSync(path.join("public", nom), "utf8");
-    assert(/href="\/favicon-96x96\.png"/.test(h) && /href="\/favicon\.svg"/.test(h) && /href="\/apple-touch-icon\.png"/.test(h) && /href="\/site\.webmanifest"/.test(h), nom + " : liens d'icônes");
+    assert(["favicon-96x96.png", "favicon.svg", "favicon.ico", "apple-touch-icon.png", "site.webmanifest"].every((u) => h.includes('href="/' + u + '?v=2"')), nom + " : liens d'icônes");
   }
 });
 
