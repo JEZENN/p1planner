@@ -236,8 +236,8 @@ try {
     const { page } = await openStats(u);
     await sleep(2500);
     const r = await page.evaluate(() => {
-      const secs = [...document.querySelectorAll(".whats-new-modal-body .whats-new-section")], ic = secs[5].querySelector(".whats-new-section-icon");   // 0 = vue Semaine, 1 = To-Do reliée au planning, 2 = « Note tes entraînements », 3 = « Méthode Pomodoro », 4 = « Police et thème », 5 = « Flammes »
-      return { h: secs.slice(2, 7).map((x) => x.querySelector("h4").textContent), txt: secs[5].querySelector("p").textContent.replace(/\s+/g, " ").trim(), cls: ic.className, bg: getComputedStyle(ic).backgroundImage, badge: document.getElementById("whats-new-badge").classList.contains("show") };
+      const secs = [...document.querySelectorAll(".whats-new-modal-body .whats-new-section")], ic = secs[8].querySelector(".whats-new-section-icon");   // 0 = case « QCM fait », 1 = liste des cours du planning, 2 = import de flashcards, 1 = vue Semaine, 2 = To-Do reliée au planning, 3 = « Note tes entraînements », 4 = « Méthode Pomodoro », 5 = « Police et thème », 6 = « Flammes »
+      return { h: secs.slice(5, 10).map((x) => x.querySelector("h4").textContent), txt: secs[8].querySelector("p").textContent.replace(/\s+/g, " ").trim(), cls: ic.className, bg: getComputedStyle(ic).backgroundImage, badge: document.getElementById("whats-new-badge").classList.contains("show") };
     });
     assert(/^Note tes entraînements/.test(r.h[0]) && r.h[1] === "Méthode Pomodoro" && /^Police et thème/.test(r.h[2]) && r.h[3] === "Flammes" && /^Sessions de travail/.test(r.h[4]), "ordre : " + JSON.stringify(r.h));
     assert(r.txt === "Chaque jour de connexion d'affilée te rapporte une flamme (carte « Flammes » du Tableau de bord). Absent un jour ou plusieurs ? À ton retour, une seule vie ❤ est utilisée et tes flammes sont gardées. Une vie offerte chaque semaine, 5 au maximum.", "texte : " + r.txt);
@@ -246,7 +246,7 @@ try {
     await page.evaluate(() => window.openWhatsNewModal && window.openWhatsNewModal()); await sleep(600);
     await page.evaluate(() => window.closeWhatsNewModal && window.closeWhatsNewModal()); await sleep(1500);
     assert(!(await page.evaluate(() => document.getElementById("whats-new-badge").classList.contains("show"))), "pastille encore affichée après lecture");
-    assert((await adb.doc(`users/${u.uid}/settings/preferences`).get()).data().whatsNewSeen_v8 === true, "whatsNewSeen_v8 non enregistré");
+    assert((await adb.doc(`users/${u.uid}/settings/preferences`).get()).data().whatsNewSeen_v11 === true, "whatsNewSeen_v11 non enregistré");
   });
 } finally {
   await browser.close(); proxy.close(); server.close();

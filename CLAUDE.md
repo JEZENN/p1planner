@@ -72,6 +72,8 @@ Ne jamais annoncer un test comme réussi s'il n'a pas été exécuté.
 
 Vue Semaine du Planning : en cas de doute (comportement, texte, couleur, délai, taille, cas limite), consulter la référence TypixClin avant de décider — voir l'entrée « Vue Semaine — source de référence » de `docs/DECISIONS.md`.
 
+Import de flashcards : en cas de doute (comportement, texte, couleur, animation, limite, cas limite), consulter la référence TypixClin avant de décider — voir l'entrée « Import de flashcards — source de référence » de `docs/DECISIONS.md`.
+
 ## Ordre
 1. Audit TypixClin
 2. Architecture

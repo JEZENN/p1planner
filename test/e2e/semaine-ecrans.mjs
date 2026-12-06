@@ -242,7 +242,7 @@ try {
   });
 
   /* ═════ WE8 : validation d'un cours ═════ */
-  await S("WE8", "(1440 px) cours relié : titre verrouillé (croix, ⌫), titre vide refusé ; cocher → menu de la To-Do (compact : niveaux, dernier niveau entouré) → tour enregistré + tâche faite ; détaillé : tâche faite + fenêtre du tour", async () => {
+  await S("WE8", "(1440 px) cours relié : titre verrouillé (croix, ⌫), titre vide refusé ; cocher → menu de la To-Do (compact : niveaux, dernier niveau entouré) → tour enregistré + tâche faite ; détaillé : fenêtre du tour, tâche faite une fois le tour enregistré", async () => {
     const u = await compte();
     const { page } = garde(await ouvrir(browser, u));
     const k = await jour(page, 2);
@@ -273,7 +273,9 @@ try {
     assert(pop && pop.mode === "detail" && pop.cible, "menu détaillé : " + JSON.stringify(pop));
     await page.click("#tpx-wk-vtour"); await sleep(900);
     assert(await page.evaluate(() => document.getElementById("confidence-modal").classList.contains("active")), "fenêtre du tour non ouverte");
-    assert(await attendre(async () => vivantes(await serveur(u.uid, k))[0].d === 1), "tâche non faite (détaillé)");
+    assert(!vivantes(await serveur(u.uid, k))[0].d, "détaillé : tâche cochée alors que le tour n'est pas enregistré");
+    await page.evaluate(() => { document.querySelector('.confidence-btn[data-confidence="3"]').click(); document.getElementById("btn-save-tour").click(); });
+    assert(await attendre(async () => vivantes(await serveur(u.uid, k))[0].d === 1), "tâche non faite après l'enregistrement du tour (détaillé)");
     sansErreur(page);
   });
   await S("WE8c", "(1440 px, mode compact) cocher un cours relié → niveaux (dernier niveau entouré, infobulle), niveau choisi → tour enregistré + tâche faite", async () => {

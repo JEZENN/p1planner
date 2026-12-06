@@ -332,8 +332,8 @@ try {
   });
 
   /* ═════════ PM10 : aide et Nouveautés ═════════ */
-  await S("PM10", "aide « Ma journée de travail » : ligne Pomodoro ; Nouveautés : entrée Pomodoro avec icône en dégradé, suivie de « Police et thème » ; AUCUNE pastille pour un compte qui avait tout vu (clé actuelle whatsNewSeen_v8)", async () => {
-    const { u, page } = await open(FORMATS[0], { prefs: { whatsNewSeen_v8: true } });
+  await S("PM10", "aide « Ma journée de travail » : ligne Pomodoro ; Nouveautés : entrée Pomodoro avec icône en dégradé, suivie de « Police et thème » ; AUCUNE pastille pour un compte qui avait tout vu (clé actuelle whatsNewSeen_v11)", async () => {
+    const { u, page } = await open(FORMATS[0], { prefs: { whatsNewSeen_v11: true } });
     await page.evaluate(() => openHelpModal("stats-daily")); await sleep(600);
     const h = await page.evaluate(() => { const li = [...document.querySelectorAll("#helpModalBody li")].find((x) => /Méthode Pomodoro/.test(x.textContent)); const all = [...document.querySelectorAll("#helpModalBody li")].map((x) => x.querySelector("strong") ? x.querySelector("strong").textContent : ""); return { txt: li && li.textContent.replace(/\s+/g, " ").trim(), pos: all.indexOf("Méthode Pomodoro"), last: all.length - 1, title: document.getElementById("helpModalTitle").textContent }; });
     assert(h.txt && /45 min de concentration, 15 min de pause/.test(h.txt) && /plein écran/.test(h.txt), "ligne d'aide : " + h.txt);
@@ -347,7 +347,7 @@ try {
     assert(n.second === "Police et thème dans les Paramètres", "2e entrée : " + n.second);
     assert(!n.badge && !n.dot, "une pastille de notification s'est allumée : " + JSON.stringify(n));
     const keys = Object.keys((await adb.doc(`users/${u.uid}/settings/preferences`).get()).data()).filter((k) => /^whatsNew/.test(k));
-    assert(keys.join() === "whatsNewSeen_v8", "clés « vu » : " + keys.join());
+    assert(keys.join() === "whatsNewSeen_v11", "clés « vu » : " + keys.join());
   });
 
   /* ═════════ PM11 : icônes des titres des fenêtres « Temps de travail » / « Entraînements du jour » ═════════ */

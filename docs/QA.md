@@ -1068,3 +1068,77 @@ Corrections trouvées par la non-régression :
 Suites rejouées sur la nouvelle version (tests mis à jour pour l'onglet « À planifier » et les Nouveautés v8) : `semaine-ecrans` 27, `semaine-donnees` 8, `todo-cible` 9, `todo-modes` 8, `todo-delete-slow` 1, `todo-pin` 21, `evol-31-10` 25, `retouches-15-10` 12, `note-checklist` 36, `pomodoro` 34, `streak` 13, `theme-font-empty` 32, `scrollbar-lock-visual` 2, `perso-delete-slow` 2, `caret` 11, `skeleton` 23, `train-score` 36/37, plus la série complète précédente (`battery`, `course-add`, `data-durability`, `greet-logo`, `top-greeting`, etc.).
 - [ ] Échecs déjà présents sur la version précédente (rejoués sur la copie `rollback/public-avant-todo-aujourdhui`) : `tours-lock` TL11, `work-sessions` T1, `work-ui` H-A, H-B, P1-light / P1-dark, P3, S6 (sensible à la charge : 3 échecs sur 3 sur la version précédente), `train-score` TH5, TH10-rm lancé seul (2 échecs sur 3 sur la version précédente ; vert dans la suite complète).
 - [ ] Non testé : Safari, Firefox, vrai iPad / vrai téléphone (émulation tactile), rendu des icônes sur l'écran d'accueil d'un vrai téléphone.
+
+## Import de flashcards (fichiers, texte collé, Anki / Anki Pro / Quizlet, IA)
+Vraie page + émulateurs (Auth 9198, Firestore 8280), ordinateur 1366, téléphone 390×844, thèmes clair et sombre. Local, rien commité ni déployé.
+
+Nouvelles suites :
+- [x] `test/unit/fci-separateurs.cjs` 18/18 (Node, module extrait de tableur.html) : séparateurs détectés (`?` dernier, tabulation, ` - `, ` : ` + ligne vide), séparateurs forcés, mots-clés `COURS:` et `ITEM:`, « Cours 02 » / « n°1 », carte non classée, cours inconnu (« le cours 99 n’existe pas en Cardio. »), réponse d'IA copiée sans les `---`, bloc ```text, gras et puces, prompt.
+- [x] `fc-import` 11/11 :
+  - FI1-3 bouton, fenêtre, sections repliables (transition 280 ms), Échap, fichiers bons / mélangés / refusés, import réel vérifié sur le serveur, panneau rafraîchi ;
+  - FI6 prompt IA (tous les cours, bloc de code, sans le mot « item »), « Copié », en-tête et croix identiques au cahier d'erreurs, modèle téléchargé (`modele-flashcards-<abréviation>.txt`) ;
+  - FI9 export Anki et Quizlet ; FI10 séparateurs, menu forcé, « Autre… », texte collé ;
+  - FI11 liste des fichiers, confirmation sous la zone de dépôt (« 2 fichiers importés (1 refusé) », « Voir la partie 4 »), menus au clavier (recherche, Espace, Début, Fin, Tab), sélection de texte relâchée sur le fond (import, cahier d'erreurs, notes d'un cours) ;
+  - FI12 1 005 cartes : 1 000 + avertissement, fichier > 1 Mo refusé, 3 lots, chaque lot compté dans `_p1UnconfirmedWrites`, même fichier redéposé → les 5 suivantes ;
+  - FI13 coupure réseau pendant l'import : 30 cartes arrivées au retour, sans doublon ; navigateur hors ligne : message dans la fenêtre, rien d'écrit ;
+  - FI7 téléphone (bouton icône 34 px, feuille collée en bas) et thème sombre ; FI8 compte passé en lecture seule cahier ouvert : pas de fenêtre, incitation Premium ;
+  - DS en-têtes collants, défilement et compensation de la barre identiques après cahier + import ; FE fenêtre de carte : Recto, Verso, Classement, Drapeau, liste du classement entière à l'écran.
+- [x] Contre-épreuves : FI8 sans la garde de lecture seule échoue (aucune incitation) ; FI12 avec `writeBatch` non compté échoue (`[0,0,0]`).
+- [x] Nouveautés v9 : `pomodoro` PM10, `streak` N2, `theme-font-empty` NV1, `train-score` TS12, `work-ui` N1 mis à jour (nouvelle première entrée, clé v9).
+
+Corrections trouvées par ces tests :
+- [x] Liste du Classement coupée en bas de la fenêtre de carte (Classement déplacé sous le Verso) → s'ouvre vers le haut quand la place manque.
+- [x] Hors ligne : l'avertissement de P1 s'affichait derrière la fenêtre d'import → l'import vérifie d'abord la connexion et affiche son propre message.
+- [x] Menus de l'import au clavier : la transition `all` des options de P1 retardait la visibilité héritée, le focus n'était pas posé → transition limitée aux couleurs.
+
+Non-régression complète (75 suites) sur la nouvelle version :
+- [ ] Échecs déjà présents sur la version en ligne (rejoués sur une copie de `public/` au dernier commit) : `referral-ui` R3, `mutants` PDD4 / PDD5 non détectés, mutants M3, D9b, A4, E3, E4 invalides (motifs absents du code publié), `todo-donnees` MD1 (clic sur une ligne en cours de rafraîchissement : série alternée de 5 essais : 4 échecs sur 5 sur la version en ligne comme sur la nouvelle), `perso-fx` PF3 / PF4 (mesure de couleur pendant la transition, instable sur les deux versions), `work-sessions` T1, `work-ui` S6, H-B, P1-light / P1-dark, P3.
+- [x] Toutes les autres suites vertes.
+- [ ] Non testé : Safari, Firefox, vrai téléphone, glisser-déposer de vrais fichiers depuis l'explorateur (simulé par le champ de fichier), presse-papiers réel (copie simulée), rendu visuel détaillé (à vérifier par Jean).
+
+## Liste des flashcards : statuts en cases, drapeaux en case, bandeau
+Vraie page + émulateurs, ordinateur 1366 × 900, téléphone 390 × 844, thèmes clair / sombre / pastel. Local, rien commité ni déployé.
+
+- [x] `fc-liste` 7/7 (cartes due + « À corriger » sans cours, 1 j + « Difficile », 14 j, acquise 41 j + « Important », suspendue ; échéances à minuit + N jours + 10 h) :
+  - FL1 PC : textes exacts « 0 j », « 1 j », « 14 j », « 41 j », « Suspendue » (espace insécable, jamais « Dans », « Demain », « Aujourd'hui », « Acquise », « Su (…) »), icônes, cases de 24 px aux coins de 6 px centrées (± 1 px), couleurs pastel, 3 drapeaux 24 × 24 avec `i.fa-flag` et 3 couleurs, aucun compteur d'en-tête, boutons des cours identiques au bouton du bandeau (fond, couleur, coins, graisse) sans infobulle, `aria-label`, survol sans déplacement avec bordure gauche inchangée (4 statuts), bandeau « 1 carte à réviser » en case bleue ; sombre et pastel ;
+  - FL2 le bouton « Réviser » d'un cours lance une session avec les seules cartes de ce cours ;
+  - FL3 téléphone : pas de défilement horizontal, texte jamais sous le drapeau ou le statut, clair et sombre ;
+  - FL4 « Vous êtes à jour » + « Prochaine révision demain » (case verte, carte suspendue plus proche ignorée), 3 thèmes ; compte vide « Commencez par créer une carte » (case grise) ;
+  - FL5 « Prochaine révision dans 6 jours » ; « plus tard aujourd'hui » vérifié seulement avant 11 h 10 (non vérifié lors de ce passage, lancé le soir) ;
+  - FL6 pause des révisions : « En pause » + icône pause en case orange ;
+  - FL7 notes d'un cours : mêmes cases, drapeau, bandeau, survol ; cours sans carte « Aucune flashcard pour ce cours ».
+- [x] Contre-épreuve : `fc-liste` sur la version en ligne (ancien affichage) : 7 échecs sur 7.
+- [x] `flashcards-v2` 17/17 (FU réécrit pour le nouveau bandeau des notes, échéance à minuit + 28 jours + 10 h), `fc-import` 11/11, `flash-orphan-subject` 1, `evol-01-11` 21, `evol-31-10` 25, `skel-flash` 5, `note-checklist` 36, `editeur-chargement` 15, `compact-roll` 4, `caret` 11, `retouches-15-10` 12, `data-durability` 9 (D8 vert relancé seul : instable, sans lien).
+- [x] Captures pour Jean : `docs/captures-15-10/fc-liste-*.png` (PC clair / sombre / pastel, téléphone clair / sombre, bandeau à jour 3 thèmes, compte vide, notes d'un cours clair / sombre).
+- [ ] Non testé : Safari, Firefox, vrai téléphone ; non relancé : la série complète de 75 suites (seules les suites liées aux flashcards et aux notes ont été rejouées).
+
+## Flashcards : pastille du cours en session, pied de la fenêtre de carte
+Vraie page + émulateurs, PC 1366 × 900 et téléphone 390 × 844. Local, rien commité ni déployé.
+
+- [x] `fc-session` 4/4 (2 cartes dues du cours 1) :
+  - FS1 PC et téléphone : session du cours (vrai clic sur « Réviser ») → pastille « 1 » sans infobulle ; « Modifier » → cours 2 → « Enregistrer » : pastille « 2 », cours enregistré sur le serveur ; « Modifier » → « Non classé » : pastille masquée, enregistré ; « Su » → la carte suivante affiche « 1 », l'autre carte n'a pas changé de cours ; pied en modification depuis la session : pas d'« Annuler », Supprimer à 4–16 px à gauche d'Enregistrer, alignés (± 1 px), Enregistrer au bord droit (± 1 px) ;
+  - FS2 PC et téléphone : création → « Créer » seul, à droite, pas d'« Annuler » ; la croix de l'en-tête ferme la fenêtre ; modification depuis la liste : même pied que ci-dessus, la croix ferme.
+- [x] FS1 rejoué 3 fois de suite (6/6). Contre-épreuve : sans l'appel de `_flashRefreshSessChips` après « Enregistrer », FS1 échoue (pastille restée à « 1 »).
+- [x] `fc-liste` 7/7, `flashcards-v2` 17/17, `fc-import` 11/11, `flash-orphan-subject` 1, `evol-01-11` 21, `evol-31-10` 25, `note-checklist` 36, `skel-flash` 5/5 (relancé seul : garde-fou du banc d'essai « projet non détecté » au premier passage, sans lien).
+- [x] Captures : `docs/captures-15-10/fc-session-*.png` (session au départ et après changement de cours, pied en création et en modification ; PC et téléphone).
+- [ ] Non testé : session en ligne multi-matières (pastille dans la carte), Safari, Firefox, vrai téléphone ; série complète des 75 suites non relancée.
+
+
+## Flashcards : sélection dans la liste, « Supprimer » visible, import animé dès la 1re ouverture
+- [x] `node test/e2e/fc-selection.mjs` 4/4 (PC 1366 × 900 et téléphone 390 × 844), **avec une règle de suppression des flashcards ouverte dans l'émulateur uniquement** (chargée par l'API de l'émulateur, `firestore.rules` du dépôt inchangé, règles d'origine rechargées ensuite) :
+  - FS1 PC : 4 cartes identifiées, aucune ouverte au chargement ; 1er clic = sélection (bord gauche 6 px, contour à la couleur du statut) ; 2e clic = « Modifier la carte » ; fenêtre fermée par la croix : la carte reste sélectionnée, Échap lève la sélection et le cahier reste ouvert ; Ctrl+clic = 2 cartes, Suppr les supprime (serveur et liste, sans message) ; clic droit = « Modifier / Supprimer » ; « Supprimer » du menu ; Échap ; clic ailleurs ; Suppr sans sélection ne supprime rien ; Entrée ouvre la carte focalisée ;
+  - FSD PC et téléphone : fenêtre d'import, opacité de départ < 0,5 et animations en cours dès la 1re ouverture comme à la 2e ; au 2e clic, la carte garde `is-sel` à chaque image pendant 700 ms, un clic dans la fenêtre ne la retire pas ; « Supprimer » : fenêtre fermée tout de suite, carte encore visible (opacité 1) et sélectionnée, `is-out` posé seulement une fois la fenêtre à opacité ≤ 0,05, carte retirée de la liste et du serveur, les autres cartes intactes ;
+  - FSR PC, mouvement réduit : `is-out` posé sans délai (< 250 ms mesuré en images, contre 320 ms avec animation).
+- [x] Contre-épreuves (copies mutantes servies à la place de `public/`) : sans `void ov.offsetWidth` → FSD échoue (opacité 1, aucune animation) ; avec `vider()` dans `ouvrir` → FS1 et FSD échouent ; sans `couverte()` dans le « clic ailleurs » → FS1 et FSD échouent ; sans l'appel de `_tpxFcRetirer` dans `_flashDeleteCard` → FSD et FSR échouent.
+- [x] Chemin d'échec, avec les vraies règles (suppression refusée) : la carte revient, `is-out` retiré, message « Suppression impossible : vérifiez votre connexion puis réessayez. », aucune carte supprimée.
+- [x] `fc-session` 4/4, `fc-liste` 7, `flashcards-v2` 17, `fc-import` 11, `flash-orphan-subject` 1, `evol-01-11` 21, `evol-31-10` 25, `note-checklist` 36 (règles d'origine). `fc-session` FS2 mis à jour : le 1er clic sur une carte sélectionne, le 2e ouvre.
+- [x] `skel-flash` : « SF-connecté-1280 / 390 » échouent par intermittence (`#global-todo-overlay` visible pendant le chargement) ; mêmes échecs avec `tableur.html` du dernier commit (HEAD) : sans lien avec ces changements.
+- [ ] **Point ouvert (règles Firestore)** : `firestore.rules` refuse toute suppression de flashcard (`allow delete: if false`, principe « pas de suppression physique »). Avec les règles actuelles, « Supprimer » (fenêtre, Suppr, menu) échoue côté serveur : la carte revient avec le message ci-dessus. Le bouton « Supprimer » de l'ancienne fenêtre échouait déjà de la même façon (« Erreur : suppression échouée. »). Décision de Jean attendue ; rien n'est modifié ni déployé.
+- [ ] Non testé : appui long au doigt (menu tactile) sur un vrai téléphone, Safari, Firefox ; liste des flashcards des notes d'un cours (sans sélection) ; série complète des 75 suites non relancée.
+
+## Planning : liste des cours dans « Nouveau créneau », retouches du formulaire
+- [x] `node test/e2e/planning-liste.mjs` : 17 scénarios sur 18 dans le dernier passage complet (PL1 à PL16 + captures PL17). PL14 (« Valider un tour + la tâche », grille puis To-Do) a échoué une fois en passage complet (To-Do non ouverte) et réussit seul ; à rejouer avant mise en ligne.
+- [x] Couvre : colonnes et valeurs exactes, 4 classements, filtre Matière, réouverture par défaut, recherche, un cours (durée du dernier tour, 15 min minimum), plusieurs cours (rappels exacts, croix, retour à un cours, créneaux à la suite, « Sans horaire », hors journée), téléphone, iPad portrait, fluidité, largeur des lignes, formes et croix en 3 thèmes, « Modifier », infobulle, Nouveautés. Captures : `docs/captures-15-10/planning-liste-*.png` (27).
+- [x] Suites vertes : semaine-donnees, semaine-ecrans (WE8 adapté : case cochée seulement après l'enregistrement du tour), todo-aujourdhui, todo-cible, todo-donnees, todo-modes, todo-pin, todo-delete-slow, pomodoro, theme-font-empty, retouches-15-10, fc-session, fc-liste, fc-import, flashcards-v2, evol-01-11, evol-31-10, note-checklist, catalog-custom, compact-roll, skeleton, skel-flash.
+- [ ] **Non confirmé** (corrections d'index des Nouveautés faites mais suites non relancées après) : streak N2, train-score TS12, work-ui N1. Échecs présents aussi sur la copie du dernier commit (donc non liés) : work-ui H-B, P1-light, P1-dark. Échecs intermittents non attribués : streak E11, train-score TH5/TH8, tour-fx (tél. 390, différents à chaque passage, verts sur la copie du dernier commit : à rejouer seuls), work-ui P3.
+- [ ] `fc-selection` demande la règle de suppression ouverte dans l'émulateur (voir section précédente).

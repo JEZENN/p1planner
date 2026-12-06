@@ -341,17 +341,17 @@ try {
   });
 
   /* ═════════ TS12 : Nouveautés ═════════ */
-  await S("TS12", "Nouveautés : entrée « Note tes entraînements sur 20 » (sans emoji) juste après « Planning : la vue Semaine » et « To-Do List : reliée au planning », AUCUNE pastille pour un compte qui avait tout vu, clé « vu » inchangée (whatsNewSeen_v8)", async () => {
-    const { u, page } = await open({ prefs: { whatsNewSeen_v8: true } });
+  await S("TS12", "Nouveautés : entrée « Note tes entraînements sur 20 » (sans emoji) juste après « Flashcards : importez vos cartes », « Planning : la vue Semaine » et « To-Do List : reliée au planning », AUCUNE pastille pour un compte qui avait tout vu, clé « vu » inchangée (whatsNewSeen_v11)", async () => {
+    const { u, page } = await open({ prefs: { whatsNewSeen_v11: true } });
     await sleep(2500);
-    const n = await page.evaluate(() => { const s = [...document.querySelectorAll(".whats-new-modal-body .whats-new-section")]; const f = s[2]; const b = document.querySelector(".whats-new-badge, #whatsNewBadge, .whats-new-dot"); return { premier: s[0].querySelector("h4").textContent + " | " + s[1].querySelector("h4").textContent, h: f.querySelector("h4").textContent, p: f.querySelector("p").textContent.replace(/\s+/g, " ").trim(), icon: f.querySelector(".whats-new-section-icon i").className, bg: getComputedStyle(f.querySelector(".whats-new-section-icon")).backgroundImage, second: s[3].querySelector("h4").textContent, badge: !!(b && b.offsetParent) }; });
-    assert(n.premier === "Planning : la vue Semaine | To-Do List : reliée au planning", "1res entrées : " + n.premier);
+    const n = await page.evaluate(() => { const s = [...document.querySelectorAll(".whats-new-modal-body .whats-new-section")]; const f = s[5]; const b = document.querySelector(".whats-new-badge, #whatsNewBadge, .whats-new-dot"); return { premier: s[2].querySelector("h4").textContent + " | " + s[3].querySelector("h4").textContent + " | " + s[4].querySelector("h4").textContent, h: f.querySelector("h4").textContent, p: f.querySelector("p").textContent.replace(/\s+/g, " ").trim(), icon: f.querySelector(".whats-new-section-icon i").className, bg: getComputedStyle(f.querySelector(".whats-new-section-icon")).backgroundImage, second: s[6].querySelector("h4").textContent, badge: !!(b && b.offsetParent) }; });
+    assert(n.premier === "Flashcards : importez vos cartes | Planning : la vue Semaine | To-Do List : reliée au planning", "1res entrées : " + n.premier);
     assert(n.h === "Note tes entraînements sur 20" && !/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(n.h), "titre : " + n.h);
     assert(n.p === "Dans le tableau des entraînements, la colonne Note /20 se remplit d'un clic.", "texte : " + n.p);
     assert(/linear-gradient/.test(n.bg) && n.second === "Méthode Pomodoro", "icône / entrée suivante : " + JSON.stringify(n));
     assert(!n.badge, "une pastille de notification s'est allumée");
     const keys = Object.keys((await adb.doc(`users/${u.uid}/settings/preferences`).get()).data()).filter((k) => /^whatsNew/.test(k));
-    assert(keys.join() === "whatsNewSeen_v8", "clés « vu » : " + keys.join());
+    assert(keys.join() === "whatsNewSeen_v11", "clés « vu » : " + keys.join());
     assert(page.__errors.length === 0, "erreurs JS : " + page.__errors.join(" | "));
   });
 

@@ -17,6 +17,7 @@ const FM = [
   { id: "tel", label: "téléphone 390", vp: M(390, 844) },
 ];
 const DAY = 864e5, iso = (ms) => new Date(ms).toISOString();
+const minuit = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); };   /* échéance à minuit + N jours + 10 h : pas d'arrondi de daysUntil */
 const shot = async (page, name) => { if (process.env.EVSHOTS) await page.screenshot({ path: `docs/captures-15-10/flashcards-v2-${name}.png` }); };
 
 async function open({ vp = FM[0].vp, theme = "light", seed = null, prefs = {} } = {}) {
@@ -228,28 +229,28 @@ try {
   });
   for (const f of [FM[0], FM[2]]) {
     for (const theme of ['light', 'dark', 'pastel']) {
-      await S('FU-' + f.id + '-' + theme, f.label + ' (' + theme + ') : bandeau « À jour pour aujourd’hui » avec une coche verte centrée sur le texte, jamais seule à la ligne', async () => {
-        const { page } = await open({ vp: f.vp, theme, seed: seedCards({ futur: { interval: 30, lastReview: iso(Date.now() - 2 * DAY), nextReview: iso(Date.now() + 28 * DAY) } }) });
+      await S('FU-' + f.id + '-' + theme, f.label + ' (' + theme + ') : notes d\'un cours, bandeau « Vous êtes à jour » + « Prochaine révision dans 28 jours », coche verte dans une case de 34 px à gauche du texte, plus de coche ronde', async () => {
+        const { page } = await open({ vp: f.vp, theme, seed: seedCards({ futur: { interval: 30, lastReview: iso(Date.now() - 2 * DAY), nextReview: iso(minuit() + 28 * DAY + 10 * 3600e3) } }) });
         const r = await page.evaluate(async () => {
-          const h = document.createElement('div'); h.id = 'fuHost'; h.style.cssText = 'position:fixed;left:10px;top:60px;width:340px;z-index:99999;background:#fff;padding:8px'; document.body.appendChild(h);
+          const h = document.createElement('div'); h.id = 'fuHost'; h.className = 'oic-list'; h.style.cssText = 'position:fixed;left:10px;top:60px;width:340px;z-index:99999;background:#fff;padding:8px'; document.body.appendChild(h);
           window.renderNotesFlashPanel('s1', null, 'fuHost'); await new Promise((r) => setTimeout(r, 2500));
           const out = [];
-          for (const w of [340, 120]) {
+          for (const w of [340, 200]) {
             h.style.width = w + 'px'; await new Promise((r) => setTimeout(r, 200));
-            const t = h.querySelector('.flash-due-banner-text'), ck = h.querySelector('.flash-uptodate-check'); if (!t || !ck) { out.push({ w, none: true, html: h.innerHTML.slice(0, 200) }); continue; }
-            const nw = ck.parentNode, tn = nw.firstChild, rg = document.createRange(); rg.setStart(tn, 0); rg.setEnd(tn, tn.length);
-            const wr = rg.getBoundingClientRect(), cr = ck.getBoundingClientRect(), cs = getComputedStyle(ck);
-            out.push({ w, bg: cs.backgroundColor, wy: wr.top + wr.height / 2, cy: cr.top + cr.height / 2, wl: wr.left, wrt: wr.right, cl: cr.left, size: cr.width, text: t.textContent.replace(/s+/g, ' ').trim(), emoji: /🎉/.test(t.textContent) });
+            const t = h.querySelector('.flash-due-banner-text'), ic = t && t.querySelector('.tpx-fcb-ic.is-ok'), tx = t && t.querySelector('.tpx-fcb-tx'); if (!t || !ic || !tx) { out.push({ w, none: true, html: h.innerHTML.slice(0, 200) }); continue; }
+            const ir = ic.getBoundingClientRect(), xr = tx.getBoundingClientRect(), cs = getComputedStyle(ic);
+            out.push({ w, bg: cs.backgroundColor, rad: cs.borderRadius, iw: Math.round(ir.width), ih: Math.round(ir.height), ifa: !!ic.querySelector('i.fa-check'), iy: ir.top + ir.height / 2, xy: xr.top + xr.height / 2, ir: ir.right, xl: xr.left,
+              t: (t.querySelector('.tpx-fcb-t') || {}).textContent, s: (t.querySelector('.tpx-fcb-s') || {}).textContent, old: !!h.querySelector('.flash-uptodate-check'), emoji: /🎉/.test(t.textContent) });
           }
           return out;
         });
         for (const o of r) {
-          assert(!o.none, 'coche absente : ' + JSON.stringify(o));
-          assert(!o.emoji && /À jour pour aujourd'hui/.test(o.text), 'texte : ' + o.text);
-          assert(Math.abs(o.wy - o.cy) <= 2.5, 'coche non centrée (' + o.w + ' px) : ' + (o.cy - o.wy));
-          assert(o.cl >= o.wrt - 1 && Math.abs(o.size - o.size) < 1 && o.size > 10, 'coche à la ligne ou trop petite : ' + JSON.stringify(o));
+          assert(!o.none, 'bandeau sans case : ' + JSON.stringify(o));
+          assert(!o.emoji && !o.old && o.t === 'Vous êtes à jour' && o.s === 'Prochaine révision dans 28 jours', 'texte : ' + JSON.stringify(o));
+          assert(o.iw === 34 && o.ih === 34 && o.rad === '9px' && o.ifa, 'case : ' + JSON.stringify(o));
+          assert(o.xl >= o.ir && Math.abs(o.iy - o.xy) <= 2, 'case et texte pas sur la même ligne (' + o.w + ' px) : ' + JSON.stringify(o));
         }
-        const want = theme === 'pastel' ? 'rgb(111, 174, 132)' : 'rgb(34, 197, 94)';
+        const want = theme === 'pastel' ? 'rgb(226, 239, 230)' : theme === 'dark' ? 'rgba(34, 197, 94, 0.16)' : 'rgb(220, 252, 231)';
         assert(r[0].bg === want, 'couleur ' + theme + ' : ' + r[0].bg);
         await shot(page, 'a-jour-' + f.id + '-' + theme);
       });
