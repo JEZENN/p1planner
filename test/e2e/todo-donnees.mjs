@@ -46,7 +46,14 @@ async function liste(page) {
   await page.click('#tpx-td-tabs [data-tdv="liste"]'); await sleep(450);
 }
 const affichees = (page) => page.evaluate(() => [].map.call(document.querySelectorAll("#checklist-items .checklist-item"), (n) => n.getAttribute("data-todo-id")).sort().join(","));
-const supprimer = (page, id) => page.click(`#checklist-items .checklist-item[data-todo-id="${id}"] .checklist-delete`);
+/* la liste est redessinée dès qu'une suppression d'un autre appareil arrive : le bouton visé peut disparaître entre sa recherche et le clic, on le cherche de nouveau */
+async function supprimer(page, id) {
+  const sel = `#checklist-items .checklist-item[data-todo-id="${id}"] .checklist-delete`;
+  for (let i = 0; ; i++) {
+    try { await page.click(sel); return; }
+    catch (e) { if (i >= 4 || !/detached|No element|not clickable|not visible/i.test(String(e && e.message))) throw e; await sleep(250); }
+  }
+}
 async function ajouterTache(page, texte) { await page.click("#checklist-new-item"); await page.type("#checklist-new-item", texte); await page.keyboard.press("Enter"); }
 async function serveurTaches(uid) { const q = await adb.collection(`users/${uid}/tasks`).get(); const vivant = [], archive = []; q.docs.forEach((d) => (d.data().archivedAt ? archive : vivant).push(d.data().text)); return { vivant: vivant.sort().join(","), archive: archive.sort().join(",") }; }
 async function deux(u) {
