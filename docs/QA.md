@@ -1142,3 +1142,26 @@ Vraie page + émulateurs, PC 1366 × 900 et téléphone 390 × 844. Local, rien 
 - [x] Suites vertes : semaine-donnees, semaine-ecrans (WE8 adapté : case cochée seulement après l'enregistrement du tour), todo-aujourdhui, todo-cible, todo-donnees, todo-modes, todo-pin, todo-delete-slow, pomodoro, theme-font-empty, retouches-15-10, fc-session, fc-liste, fc-import, flashcards-v2, evol-01-11, evol-31-10, note-checklist, catalog-custom, compact-roll, skeleton, skel-flash.
 - [ ] **Non confirmé** (corrections d'index des Nouveautés faites mais suites non relancées après) : streak N2, train-score TS12, work-ui N1. Échecs présents aussi sur la copie du dernier commit (donc non liés) : work-ui H-B, P1-light, P1-dark. Échecs intermittents non attribués : streak E11, train-score TH5/TH8, tour-fx (tél. 390, différents à chaque passage, verts sur la copie du dernier commit : à rejouer seuls), work-ui P3.
 - [ ] `fc-selection` demande la règle de suppression ouverte dans l'émulateur (voir section précédente).
+
+## Tours : case « QCM fait », ligne « Faciles » ; clavier iPad ; suppression des flashcards (passage du 6 décembre 2026)
+
+Émulateurs Auth + Firestore, Chrome piloté (Puppeteer), vraie page, vrais clics. Rien de ci-dessous n'a été testé sur un vrai iPad, un vrai iPhone, Safari ou Firefox.
+
+### Résultats mesurés
+- [x] `npm run test:rules` : **58 / 58**, dont le nouveau cas « bonus. flashcards » (propriétaire avec accès en écriture : suppression acceptée ; autre utilisateur, non connecté, accès expiré : refusée).
+- [x] `tour-qcm` **8 / 8** : case, enregistrement par tour, repère Q et infobulle, décocher, supprimer, champ `tourQcm` créé seulement à la première coche, fenêtre de tour visible sans défilement (PC 1366 × 705 à 5 et 10 niveaux, 1440 × 900, iPad, téléphone), réglage Affichée / Retirée relu à la connexion, variante compacte de la To-Do, hors ligne, ligne « Faciles » du récap.
+- [x] `clavier-ipad` **6 / 6** (clavier **simulé** : la zone visible est réduite et l'événement `resize` émis ; la mise en page est réelle) : fenêtre de carte (iPad 1180 × 820, iPad mini 1024 × 768 en paysage, iPad 820 × 1180 en portrait) avec titre et croix toujours visibles, recto et verso ≥ 100 px sans chevauchement, saisie recto puis verso, retour à l'état d'origine ; « Nouveau créneau » (mêmes tailles) avec fenêtre dans la zone visible, en-tête et croix visibles, champ et suggestions de numéros visibles (trois premières au minimum sur iPad mini). Sur la copie du dernier commit, 5 de ces scénarios échouaient : le test détecte bien le défaut d'origine (champs écrasés à 20 px, fenêtre sous le clavier).
+- [x] `planning-liste` **18 / 18** (PL14 rejoué en passage complet), `semaine-ecrans` **27 / 27**, `fc-liste` 7 / 7, `fc-import` 11 / 11, `flashcards-v2` 17 / 17, `caret` 11 / 11, `ipad-img-bar` 5 / 5, `note-checklist` 36 / 36, `skeleton` 23 / 23, `evol-31-10` 25 / 25.
+- [x] Rejoués seuls après un échec en passage complet : `fc-session` **4 / 4**, `fc-selection` **4 / 4** (la suppression passe avec la règle ouverte), `train-score` **37 / 37**.
+- [x] Passage antérieur aux derniers changements de CSS clavier (qui ne touchent que les tablettes) : pomodoro 34 / 34, streak 13 / 13, theme-font-empty 32 / 32, tour-fx 21 / 21, battery 19 / 19, compact-roll 4 / 4, catalog-custom 14 / 14, evol-01-11 21 / 21, semaine-donnees 8 / 8, todo-aujourdhui 14 / 14, todo-modes 8 / 8, flash-orphan-subject 1 / 1, retouches-15-10 12 / 12, data-durability 9 / 9.
+
+### Échecs restants, présents aussi sur la copie du dernier commit (non liés aux changements)
+- `skel-flash` SF-connecté-390 : la To-Do « de chauffe » (`tpx-td-chauffe`, opacité 0,01, présente depuis la vue Semaine) est comptée comme élément brut par le test. Même échec sur la copie du dernier commit.
+- `work-ui` H-B (hauteur de la fenêtre Entraînements) et P1-light / P1-dark (pastilles au survol, instables d'un passage à l'autre). Mêmes échecs sur la copie du dernier commit.
+- `todo-donnees` MD1 (deux appareils, « Node is detached from document ») : échoue à chaque passage, y compris sur la copie du dernier commit. À corriger dans le test ou la page, hors de ce périmètre.
+
+### Non testé / à vérifier à la main
+- [ ] Vrai iPad (paysage et portrait, avec clavier réel et barre de suggestions) : fenêtre « Nouvelle carte » (titre et croix visibles, champs lisibles, défilement jusqu'à Classement et Drapeau), « Nouveau créneau » avec un numéro tapé, case « QCM fait » dans la fenêtre du tour.
+- [ ] Suppression d'une flashcard sur le site en ligne (règle déployée, test e2e fait seulement sur l'émulateur) ; vérifier aussi qu'un compte en lecture seule ne peut pas supprimer.
+- [ ] Safari et Firefox ; vrai téléphone (toucher réel, infobulle « QCM fait » absente au toucher).
+- [ ] Contrôles par mutation sur la case « QCM fait » non faits ; captures de la case « QCM fait » (`QCSHOTS=1`) non générées.
