@@ -127,7 +127,7 @@ service cloud.firestore {
       match /flashcards/{cardId} {
         allow read: if isSelfVerified(uid);
         allow create, update: if canWrite(uid);
-        allow delete: if false;
+        allow delete: if canWrite(uid);   // suppression d'une carte par son propriétaire ; lecture seule (essai ou abonnement expiré) : refusée
 
         match /reviews/{reviewId} {
           allow read: if isSelfVerified(uid);

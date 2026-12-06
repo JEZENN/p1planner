@@ -260,6 +260,24 @@ it("bonus. notes : owner peut créer/lire, autre utilisateur DENY", async () => 
   await assertFails(getDoc(doc(dbB, "users", USER_A, "notes", "course_course1")));
 });
 
+it("bonus. flashcards : le propriétaire avec accès en écriture supprime sa carte ; autre utilisateur, non connecté et accès expiré DENY", async () => {
+  await seedUser(USER_A, { writeAccessUntil: future() });
+  await seedUser(USER_B, { writeAccessUntil: future() });
+  await seedUser("user_c_uid", { writeAccessUntil: past() });
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, "users", "user_c_uid", "flashcards", "card3"), { speId: "subj1", recto: "r", verso: "v", createdAt: new Date() });
+    await setDoc(doc(db, "users", USER_A, "flashcards", "card1"), { speId: "subj1", recto: "r", verso: "v", createdAt: new Date() });
+    await setDoc(doc(db, "users", USER_A, "flashcards", "card2"), { speId: "subj1", recto: "r", verso: "v", createdAt: new Date() });
+  });
+  const dbA = ctxFor(USER_A).firestore(), dbB = ctxFor(USER_B).firestore(), dbAnon = ctxFor(null).firestore(), dbC = ctxFor("user_c_uid").firestore();
+  await assertFails(deleteDoc(doc(dbB, "users", USER_A, "flashcards", "card1")));
+  await assertFails(deleteDoc(doc(dbAnon, "users", USER_A, "flashcards", "card1")));
+  await assertSucceeds(deleteDoc(doc(dbA, "users", USER_A, "flashcards", "card1")));
+  /* accès en écriture expiré : lecture seule, la carte reste */
+  await assertFails(deleteDoc(doc(dbC, "users", "user_c_uid", "flashcards", "card3")));
+});
+
 it("bonus. calendarDays : lecture seule en trial expiré, écriture bloquée", async () => {
   await seedUser(USER_A, { writeAccessUntil: past() });
   const db = ctxFor(USER_A).firestore();

@@ -61488,15 +61488,10 @@ body.tc-kb-open .pdd-body {
     overscroll-behavior: contain;
     scroll-behavior: auto;
 }
-/* Fenêtre de carte, zone visible basse (iPad en paysage, clavier ouvert) : l'en-tête est masqué et les champs
-   reprennent une hauteur fixe dans un corps qui défile ; sans cela, chaque champ se compressait presque à zéro. */
-body.tc-kb-open.tc-kb-short #flashEditOverlay.active .flash-edit-header { display: none; }
-/* « Nouveau créneau » : même gain de place, pour que le champ et toutes les suggestions de cours tiennent au-dessus du clavier */
-body.tc-kb-open.tc-kb-short .tpx-wk-ov.active .tpx-wk-dlg > .unified-modal-header { display: none; }
-body.tc-kb-open.tc-kb-short #flashEditOverlay.active .flash-edit-body { display: block !important; overflow-y: auto !important; }
-body.tc-kb-open.tc-kb-short #flashEditOverlay.active .flash-edit-body .flash-rt-field { display: block !important; flex: none !important; margin-bottom: 0.7rem !important; }
-body.tc-kb-open.tc-kb-short #flashEditOverlay.active .flash-edit-body .flash-rt-editor { display: block !important; flex: none !important; height: 96px !important; min-height: 0 !important; max-height: none !important; overflow-y: auto !important; }
-body.tc-kb-open.tc-kb-short #flashEditOverlay.active .flash-edit-body .flash-item-field { margin-bottom: 0.7rem; }
+/* Fenêtre de carte, iPad : sans plancher, recto et verso (flex: 1; min-height: 0) se compressaient presque à zéro quand le clavier réduit
+   la zone visible. En-tête (titre, croix), barre de mise en forme et pied restent visibles ; si le total dépasse, c'est le corps qui défile. */
+body.tc-kb-open .flash-edit-overlay.active .flash-edit-body .flash-rt-editor { min-height: 110px; }
+body.tc-kb-open .flash-edit-overlay.active .flash-edit-body .flash-rt-field { flex: none; min-height: auto; }   /* les champs gardent leur hauteur : plus de chevauchement recto / verso */
 /* Le modal d'édition de flashcards est au-dessus du tiroir : son voile est
    renforcé pendant la saisie pour que le tiroir derrière ne transparaisse pas. */
 body.tc-kb-open .flash-edit-overlay.active {
@@ -61641,7 +61636,6 @@ body.tc-phone.tc-phone-kb:not(.tcp-kb-pin) #trainNotesOverlay.active .notes-edit
         var body = document.body;
         var wasOpen = body.classList.contains('tc-kb-open');
         root.style.setProperty('--tc-kb-h', Math.round(open ? kb : 0) + 'px');
-        body.classList.toggle('tc-kb-short', open && vv.height < 560);
         if (open) {
             if (_closeTimer) { clearTimeout(_closeTimer); _closeTimer = null; }
             if (!wasOpen) {

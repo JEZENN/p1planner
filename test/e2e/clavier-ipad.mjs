@@ -40,8 +40,8 @@ const mesureCarte = (pg) => pg.evaluate(() => {
   const r = (el) => { const b = el.getBoundingClientRect(); return { top: Math.round(b.top), bottom: Math.round(b.bottom), h: Math.round(b.height) }; };
   const m = document.querySelector("#flashEditOverlay .flash-edit-modal"), rec = document.getElementById("flashFormRecto"), ver = document.getElementById("flashFormVerso");
   const cl = document.getElementById("flashItemFieldWrap"), dr = document.getElementById("p1fcEditFlag"), tb = document.getElementById("flashSharedToolbar");
-  const head = document.querySelector("#flashEditOverlay .flash-edit-header"), foot = document.querySelector("#flashEditOverlay .flash-edit-footer"), body = document.querySelector("#flashEditOverlay .flash-edit-body");
-  return { vv: Math.round(window.visualViewport.height), m: r(m), rec: r(rec), ver: r(ver), cl: r(cl), dr: r(dr), tb: r(tb), body: r(body), head: getComputedStyle(head).display, foot: getComputedStyle(foot).display, defile: body.scrollHeight > body.clientHeight, kbClasses: document.body.className.split(/\s+/).filter((c) => /^tc-kb/.test(c)).join(" ") };
+  const head = document.querySelector("#flashEditOverlay .flash-edit-header"), close = head.querySelector(".notes-close-btn"), foot = document.querySelector("#flashEditOverlay .flash-edit-footer"), body = document.querySelector("#flashEditOverlay .flash-edit-body");
+  return { vv: Math.round(window.visualViewport.height), m: r(m), rec: r(rec), ver: r(ver), cl: r(cl), dr: r(dr), tb: r(tb), body: r(body), head: getComputedStyle(head).display, hd: r(head), close: r(close), foot: getComputedStyle(foot).display, defile: body.scrollHeight > body.clientHeight, kbClasses: document.body.className.split(/\s+/).filter((c) => /^tc-kb/.test(c)).join(" ") };
 });
 const ouvrirCarte = async (pg) => {
   await pg.evaluate(() => { window.speErrCurrentId = "s1"; window._flashNewCard(); });
@@ -58,8 +58,9 @@ await S("KB1", "fenêtre de carte, iPad 1180 × 820 en paysage, clavier ouvert :
   await clavier(page, 470); await sleep(1100);
   const m = await mesureCarte(page);
   await shot(page, "carte-paysage");
-  assert(m.kbClasses.includes("tc-kb-open") && m.kbClasses.includes("tc-kb-short"), "clavier non détecté : " + m.kbClasses);
-  assert(m.rec.h >= 80 && m.ver.h >= 80, "champs écrasés : recto " + m.rec.h + " px, verso " + m.ver.h + " px");
+  assert(m.kbClasses.includes("tc-kb-open"), "clavier non détecté : " + m.kbClasses);
+  assert(m.head !== "none" && m.hd.h > 30 && m.hd.top >= -1 && m.close.top >= -1 && m.close.bottom <= m.vv, "en-tête ou croix de fermeture masqués : " + JSON.stringify({ head: m.head, hd: m.hd, close: m.close }));
+  assert(m.rec.h >= 100 && m.ver.h >= 100, "champs écrasés : recto " + m.rec.h + " px, verso " + m.ver.h + " px");
   assert(m.rec.bottom <= m.ver.top, "recto et verso se chevauchent : " + JSON.stringify([m.rec, m.ver]));
   assert(m.m.bottom <= m.vv + 1 && m.m.top >= -1, "fenêtre hors de la zone visible : " + JSON.stringify(m.m) + " / " + m.vv);
   assert(m.tb.h > 20 && m.tb.top >= 0, "barre de mise en forme masquée : " + JSON.stringify(m.tb));
@@ -71,13 +72,14 @@ await S("KB1", "fenêtre de carte, iPad 1180 × 820 en paysage, clavier ouvert :
   assert(bas.dr.bottom <= bas.body.bottom + 1 && bas.dr.h > 20 && bas.cl.h > 20, "classement ou drapeau inaccessible : " + JSON.stringify([bas.cl, bas.dr, bas.body]));
   /* saisie réelle dans le verso, après le recto */
   await page.evaluate(() => { const b = document.querySelector("#flashEditOverlay .flash-edit-body"); b.scrollTop = 0; });
-  await page.tap("#flashFormRecto"); await page.keyboard.type("Signes ECG"); await page.tap("#flashFormVerso"); await page.keyboard.type("Onde delta"); await sleep(400);
+  await page.tap("#flashFormRecto"); await page.keyboard.type("Signes ECG"); await page.evaluate(() => document.getElementById("flashFormVerso").scrollIntoView({ block: "center", behavior: "instant" })); await sleep(300);
+  await page.tap("#flashFormVerso"); await page.keyboard.type("Onde delta"); await sleep(400);
   const txt = await page.evaluate(() => [document.getElementById("flashFormRecto").textContent, document.getElementById("flashFormVerso").textContent]);
   assert(txt[0] === "Signes ECG" && txt[1] === "Onde delta", "saisie : " + JSON.stringify(txt));
   /* clavier fermé : retour à l'état d'origine */
   await page.evaluate(() => document.activeElement && document.activeElement.blur()); await clavier(page, 0); await sleep(1200);
   const apres = await mesureCarte(page);
-  assert(!apres.kbClasses.includes("tc-kb-short") && apres.head !== "none" && apres.foot !== "none", "état non rétabli : " + apres.kbClasses + " / " + apres.head);
+  assert(!apres.kbClasses.includes("tc-kb-open") && apres.head !== "none" && apres.foot !== "none", "état non rétabli : " + apres.kbClasses + " / " + apres.head);
   assert(Math.abs(apres.rec.h - repos.rec.h) <= 2 && Math.abs(apres.ver.h - repos.ver.h) <= 2, "hauteurs non rétablies : " + JSON.stringify([repos.rec, apres.rec, repos.ver, apres.ver]));
   assert(page.__errors.length === 0, "erreurs JS : " + page.__errors.join(" | "));
 });
@@ -90,7 +92,8 @@ await S("KB2", "fenêtre de carte, iPad mini 1024 × 768 en paysage (zone visibl
   await clavier(page, 400); await sleep(1100);
   const m = await mesureCarte(page);
   await shot(page, "carte-mini");
-  assert(m.rec.h >= 80 && m.ver.h >= 80, "champs écrasés : " + m.rec.h + " / " + m.ver.h);
+  assert(m.rec.h >= 100 && m.ver.h >= 100, "champs écrasés : " + m.rec.h + " / " + m.ver.h);
+  assert(m.head !== "none" && m.hd.h > 30 && m.close.top >= -1 && m.close.bottom <= m.vv, "en-tête ou croix de fermeture masqués : " + JSON.stringify({ hd: m.hd, close: m.close }));
   assert(m.m.bottom <= m.vv + 1 && m.m.top >= -1, "fenêtre hors zone : " + JSON.stringify(m.m));
   assert(m.tb.h > 20 && m.foot !== "none", "barre ou pied masqués");
 });
@@ -102,7 +105,7 @@ await S("KB3", "fenêtre de carte, iPad 820 × 1180 en portrait : zone visible h
   await page.tap("#flashFormRecto"); await sleep(500);
   await clavier(page, 820); await sleep(1100);
   const m = await mesureCarte(page);
-  assert(m.kbClasses.includes("tc-kb-open") && !m.kbClasses.includes("tc-kb-short"), "classes : " + m.kbClasses);
+  assert(m.kbClasses.includes("tc-kb-open"), "classes : " + m.kbClasses);
   assert(m.head !== "none" && m.rec.h >= 80 && m.ver.h >= 80, "portrait : " + JSON.stringify({ head: m.head, rec: m.rec.h, ver: m.ver.h }));
   assert(m.m.bottom <= m.vv + 1, "fenêtre sous le clavier : " + JSON.stringify(m.m));
 });
@@ -118,9 +121,9 @@ async function ouvrirCreneau(page) {
 const mesureCreneau = (pg) => pg.evaluate(() => {
   const r = (el) => { const b = el.getBoundingClientRect(); return { top: Math.round(b.top), bottom: Math.round(b.bottom), h: Math.round(b.height) }; };
   const d = document.querySelector("#tpx-wk-ov .tpx-wk-dlg"), ta = document.getElementById("tpx-wk-ft"), sug = document.getElementById("tpx-wk-sug"), body = document.querySelector("#tpx-wk-ov .tpx-wk-fb");
-  const foot = document.querySelector("#tpx-wk-ov .tpx-wk-ff"), head = document.querySelector("#tpx-wk-ov .unified-modal-header");
+  const foot = document.querySelector("#tpx-wk-ov .tpx-wk-ff"), head = document.querySelector("#tpx-wk-ov .unified-modal-header"), close = head.querySelector(".notes-close-btn");
   const lignes = [].map.call(sug.querySelectorAll(".tpx-wk-sg"), (l) => r(l));
-  return { vv: Math.round(window.visualViewport.height), d: r(d), ta: r(ta), sug: sug.hidden ? null : r(sug), lignes, body: r(body), foot: r(foot), head: r(head), kb: document.body.className.split(/\s+/).filter((c) => /^tc-kb/.test(c)).join(" ") };
+  return { vv: Math.round(window.visualViewport.height), d: r(d), ta: r(ta), sug: sug.hidden ? null : r(sug), lignes, body: r(body), foot: r(foot), head: r(head), close: r(close), kb: document.body.className.split(/\s+/).filter((c) => /^tc-kb/.test(c)).join(" ") };
 });
 
 for (const [id, vp, kb, nom] of [["KB4", IPAD_PAYSAGE, 470, "iPad 1180 × 820 en paysage"], ["KB5", IPAD_MINI_PAYSAGE, 400, "iPad mini 1024 × 768 en paysage"], ["KB6", IPAD_PORTRAIT, 820, "iPad 820 × 1180 en portrait"]]) {
@@ -136,12 +139,13 @@ for (const [id, vp, kb, nom] of [["KB4", IPAD_PAYSAGE, 470, "iPad 1180 × 820 en
     await shot(page, "creneau-" + id.toLowerCase());
     assert(m.kb.includes("tc-kb-open"), "clavier non détecté : " + m.kb);
     assert(m.d.top >= -1 && m.d.bottom <= m.vv + 1, "fenêtre hors de la zone visible : " + JSON.stringify(m.d) + " / " + m.vv + " (repos " + JSON.stringify(repos.d) + ")");
-    assert(m.head.top >= -1 && m.foot.bottom <= m.vv + 1, "en-tête ou pied hors zone : " + JSON.stringify([m.head, m.foot]));
+    assert(m.head.h > 30 && m.head.top >= -1 && m.close.top >= -1 && m.close.bottom <= m.vv && m.foot.bottom <= m.vv + 1, "en-tête, croix ou pied hors zone : " + JSON.stringify([m.head, m.close, m.foot]));
     assert(m.ta.top >= m.body.top - 1 && m.ta.bottom <= m.body.bottom + 1, "champ de saisie non visible : " + JSON.stringify([m.ta, m.body]));
     assert(m.lignes.length >= 3, "suggestions : " + m.lignes.length);
     const haut = Math.min(m.body.bottom, m.vv);
     const cachees = m.lignes.filter((l) => l.bottom > haut + 1);
-    assert(cachees.length === 0, cachees.length + " suggestion(s) sous le clavier ou rognée(s) : " + JSON.stringify({ lignes: m.lignes, haut }));
+    /* zone visible très basse : les suggestions restantes s'atteignent en faisant défiler le contenu, mais les 3 premières sont lisibles */
+    assert(m.lignes.length - cachees.length >= (id === "KB5" ? 3 : m.lignes.length), cachees.length + " suggestion(s) sous le clavier ou rognée(s) : " + JSON.stringify({ lignes: m.lignes, haut }));
     /* choix d'une suggestion au doigt, puis clavier fermé : fenêtre revenue à sa place */
     await page.tap('#tpx-wk-sug [data-wkf="sug"][data-i="0"]'); await sleep(500);
     const lie = await page.evaluate(() => document.getElementById("tpx-wk-ft").value);
