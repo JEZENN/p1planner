@@ -541,7 +541,7 @@ await S("PL16", "Nouveautés : pastille pour un compte qui avait lu la version p
   const u = await compteListe({ whatsNewSeen_v10: true });
   const pg = await page(u, PC, { semaine: false });
   await sleep(1500);
-  const n = await pg.evaluate(() => { const b = document.querySelector(".whats-new-modal-body"), s = [].slice.call(b.querySelectorAll(".whats-new-section")); return { t: s[1].querySelector("h4").textContent.trim(), p: s[1].querySelector("p").textContent.replace(/\s+/g, " ").trim(), ico: s[1].querySelector(".whats-new-section-icon").className, i: s[1].querySelector("i").className, t2: s[2].querySelector("h4").textContent.trim() }; });
+  const n = await pg.evaluate(() => { const b = document.querySelector(".whats-new-modal-body"), s = [].slice.call(b.querySelectorAll(".whats-new-section")); return { t: s[2].querySelector("h4").textContent.trim(), p: s[2].querySelector("p").textContent.replace(/\s+/g, " ").trim(), ico: s[2].querySelector(".whats-new-section-icon").className, i: s[2].querySelector("i").className, t2: s[3].querySelector("h4").textContent.trim() }; });
   assert(n.t === "Planning : ajoutez vos cours en quelques clics" && /blue/.test(n.ico) && /fa-calendar-plus/.test(n.i) && n.t2 === "Flashcards : importez vos cartes", "section en tête : " + JSON.stringify(n));
   assert(n.p === "Dans Nouveau créneau, ouvrez la liste des cours, classée par priorité de révision, et cochez-en une ou plusieurs lignes : elles s’ajoutent directement à votre planning, à la suite.", "texte : " + n.p);
   const past = await pg.evaluate(() => ({ badge: document.getElementById("whats-new-badge").classList.contains("show"), dot: document.getElementById("avatar-whatsnew-dot").classList.contains("show") }));
