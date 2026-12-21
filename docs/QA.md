@@ -1186,3 +1186,5 @@ Vraie page + émulateurs, PC 1366 × 900 et téléphone 390 × 844. Local, rien 
 - [ ] `planning-liste` : 17 / 18 (16 au premier passage, PL16 corrigé ensuite). **PL14 échoue** (la To-Do ne s'ouvre pas après « Valider un tour + la tâche » dans le test) ; même échec, même message, sur la version commitée avant ce lot. Cause non cherchée.
 - [ ] À faire sur vrais appareils : le geste des colonnes et la liste des numéros sur iPad et iPhone (Safari) ; Safari et Firefox sur ordinateur.
 - Constat : après un dépôt, l'écriture des préférences fait redessiner tout le tableau (comportement existant), avec parfois une image longue (jusqu'à 250 ms sur une liste de 60 cours dans le test) une fois la colonne posée.
+
+**Mise en ligne (21 décembre 2026)** des deux passages « Premier paiement mensuel inachevé » et « Colonnes » (les mentions « rien de déployé » datent d'avant) : `createCheckoutSession`, `stripeWebhook` et Hosting déployés sur le projet `p1planner` ; `tableur.html`, `admin.html` et `comptepremium.html` servis identiques au dépôt. Règles Firestore et Storage non redéployées (inchangées). Paiement réel et vrais appareils toujours à essayer.
