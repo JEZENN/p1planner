@@ -493,7 +493,11 @@ await S("PL14", "PC : « Valider un tour + la tâche » — la case ne se coche 
   /* To-Do « Aujourd'hui » */
   await sleep(1500);
   assert(!(await pg.evaluate(() => document.getElementById("confidence-modal").classList.contains("active"))), "fenêtre du tour encore ouverte après l'enregistrement");
-  await pg.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" })); await sleep(300);
+  /* le garde de défilement de l’animation de validation (verrou « tourSuccessAnim », ~1,8 s) ramène la page à sa position : attendre sa levée avant de remonter */
+  assert(await attendre(() => pg.evaluate(() => window.__ednScrollLockOwners.size === 0 && !window.__ednAnonymousLockCount), 8000, 100), "verrou de défilement jamais levé : " + JSON.stringify(await pg.evaluate(() => [...window.__ednScrollLockOwners])));
+  await pg.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  assert(await attendre(() => pg.evaluate(() => window.scrollY === 0), 3000, 100), "page non remontée : scrollY = " + await pg.evaluate(() => window.scrollY));
+  await sleep(300);
   await pg.click("#global-todo-btn");
   assert(await attendre(() => pg.evaluate(() => { const o = document.getElementById("global-todo-overlay"), b = document.getElementById("tpx-td"); return !!o && o.classList.contains("active") && !!b && b.getClientRects().length > 0; }), 8000, 200), "To-Do non ouverte : " + JSON.stringify(await pg.evaluate(() => ({ o: document.getElementById("global-todo-overlay").className, td: !!document.getElementById("tpx-td"), n: document.getElementById("tpx-td") ? document.getElementById("tpx-td").getClientRects().length : -1 }))));
   await sleep(700);
