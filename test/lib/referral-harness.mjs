@@ -21,6 +21,7 @@ process.env.BREVO_API_KEY = "AUDIT_FAKE";
 process.env.P1_TEST_EXPORTS = "1"; // expose fns.__test (fonctions internes de facturation à tester)
 
 import { createRequire } from "node:module";
+import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import admin from "firebase-admin";
@@ -32,14 +33,48 @@ const require = createRequire(import.meta.url);
 // ── Stripe SIMULÉ (aucun héritage du vrai Stripe : les fonctions de
 //    parrainage n'utilisent que subscriptions.retrieve/update) ──────────
 const stripePath = require.resolve("stripe", { paths: [FUNCTIONS_DIR] });
-export const S = { subs: {}, updated: [], retrieved: [], failRetrieve: null };
-export function resetStripe() { S.subs = {}; S.updated = []; S.retrieved = []; S.failRetrieve = null; }
+const RealStripe = require(stripePath);   // signature de webhook : vraie vérification
+export const S = { subs: {}, updated: [], retrieved: [], failRetrieve: null, sessions: {}, created: [], customers: 0, failList: false };
+export function resetStripe() {
+  S.subs = {}; S.updated = []; S.retrieved = []; S.failRetrieve = null;
+  S.sessions = {}; S.created = []; S.customers = 0; S.failList = false;
+}
 function stripeErr(msg, code, status) {
   return Object.assign(new Error(msg), { type: "StripeInvalidRequestError", code, statusCode: status });
 }
 class FakeStripe {
   constructor() {
+    this.webhooks = new RealStripe("sk_test_AUDIT_FAKE").webhooks;
+    this.customers = {
+      create: async () => ({ id: "cus_AUDIT_" + (++S.customers) }),
+      del: async () => ({ deleted: true })
+    };
+    this.checkout = {
+      sessions: {
+        create: async (params) => {
+          const id = "cs_AUDIT_" + (S.created.length + 1);
+          const sess = { id, url: "https://checkout.stripe.test/" + id, status: "open", mode: params.mode,
+            expires_at: Math.floor(Date.now() / 1000) + 24 * 3600, metadata: params.metadata || {}, params };
+          S.created.push(sess); S.sessions[id] = sess;
+          return JSON.parse(JSON.stringify(sess));
+        },
+        retrieve: async (id) => {
+          if (!S.sessions[id]) throw stripeErr("No such checkout session: " + id, "resource_missing", 404);
+          return JSON.parse(JSON.stringify(S.sessions[id]));
+        }
+      }
+    };
     this.subscriptions = {
+      list: async (q) => {
+        if (S.failList) throw stripeErr("liste indisponible", "api_error", 500);
+        const expand = (q && q.expand) || [];
+        const data = Object.values(S.subs).filter((x) => !q || !q.customer || x.customer === q.customer).map((x) => {
+          const c = JSON.parse(JSON.stringify(x));
+          if (c.latest_invoice && typeof c.latest_invoice === "object" && expand.indexOf("data.latest_invoice") === -1) c.latest_invoice = c.latest_invoice.id;
+          return c;
+        });
+        return { data };
+      },
       retrieve: async (id) => {
         S.retrieved.push(id);
         if (S.failRetrieve) throw S.failRetrieve;
@@ -70,7 +105,7 @@ export const db = admin.firestore(app);
 export const auth = admin.auth(app);
 
 export async function clearFirestore() {
-  const collections = ["users", "entitlements", "billingPrivate", "referralCodes", "referrals", "billingConflicts"];
+  const collections = ["users", "entitlements", "billingPrivate", "referralCodes", "referrals", "billingConflicts", "billingLocks", "stripeEvents"];
   for (const name of collections) {
     const snap = await db.collection(name).get();
     if (snap.empty) continue;
@@ -146,6 +181,42 @@ export const callReferralListReferrals = (uid, tokenOver) => fns.referralListRef
   auth: uid ? { uid, token: tokenFor(uid, true, tokenOver) } : undefined,
   rawRequest: {}
 });
+/* Appelle createCheckoutSession (vrai code) pour un compte à e-mail vérifié. */
+export const callCheckout = (uid, data) => fns.createCheckoutSession.run({
+  data: data || {},
+  auth: uid ? { uid, token: tokenFor(uid, true) } : undefined,
+  rawRequest: {}
+});
+
+/* Livre un événement Stripe signé au vrai webhook (vraie vérification de signature). */
+let evtSeq = 0;
+export async function fireWebhook(type, object) {
+  const payload = JSON.stringify({ id: "evt_AUDIT_" + (++evtSeq), object: "event", type, data: { object } });
+  const header = RealStripe.webhooks.generateTestHeaderString({ payload, secret: process.env.STRIPE_WEBHOOK_SECRET });
+  // Vrai serveur HTTP local : le webhook reçoit une vraie requête/réponse Node.
+  const server = http.createServer((req, res) => {
+    const chunks = [];
+    req.on("data", (c) => chunks.push(c));
+    req.on("end", () => {
+      req.rawBody = Buffer.concat(chunks);
+      // Méthodes Express utilisées par le webhook.
+      res.status = (c) => { res.statusCode = c; return res; };
+      res.send = (b) => { res.end(b == null ? "" : String(b)); return res; };
+      res.json = (b) => { res.setHeader("content-type", "application/json"); res.end(JSON.stringify(b)); return res; };
+      Promise.resolve(fns.stripeWebhook(req, res)).catch((e) => { if (!res.headersSent) res.statusCode = 500; res.end(String(e)); });
+    });
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  try {
+    const r = await fetch("http://127.0.0.1:" + server.address().port + "/", {
+      method: "POST", headers: { "content-type": "application/json", "stripe-signature": header }, body: payload
+    });
+    return { status: r.status, body: await r.text() };
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+}
+
 export async function conflicts() {
   const snap = await db.collection("billingConflicts").get();
   return snap.docs.map((d) => Object.assign({ id: d.id }, d.data()));

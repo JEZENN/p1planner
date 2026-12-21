@@ -1165,3 +1165,12 @@ Vraie page + émulateurs, PC 1366 × 900 et téléphone 390 × 844. Local, rien 
 - [ ] Suppression d'une flashcard sur le site en ligne (règle déployée, test e2e fait seulement sur l'émulateur) ; vérifier aussi qu'un compte en lecture seule ne peut pas supprimer.
 - [ ] Safari et Firefox ; vrai téléphone (toucher réel, infobulle « QCM fait » absente au toucher).
 - [ ] Contrôles par mutation sur la case « QCM fait » non faits ; captures de la case « QCM fait » (`QCSHOTS=1`) non générées.
+
+## Premier paiement mensuel inachevé (passage du 12 décembre 2026)
+
+Émulateurs Auth / Firestore (projet de test), Stripe simulé avec vraie vérification de signature du webhook ; aucun accès à la production, rien de déployé.
+
+- [x] `test/payment-resume.test.mjs` **11 / 11** : les 9 cas de la consigne (session ouverte, facture, session expirée, abonnement actif en plus, facture non ouverte, `incomplete_expired`, aucun abonnement, paiement unique bloqué, paiement repris puis validé avec accès en écriture accordé par les vraies règles) + erreur Stripe à la liste + `past_due` jamais repris. Le harnais `test/lib/referral-harness.mjs` a reçu un faux Stripe plus complet (clients, sessions Checkout, liste d'abonnements) et un `fireWebhook` signé.
+- [x] Suites mocha existantes (`test/*.test.mjs`) : 237 réussies sur 242 au premier passage. Les 3 échecs `bootstrap` demandent l'émulateur Functions, non lancé ici. Les 2 échecs de parrainage (transactions concurrentes) sont intermittents : `referral-audit` et `referral-functions` rejoués seuls passent **48 / 48** ; le même test échoue aussi par intermittence sans ces changements.
+- [x] `test/e2e/paiement-inacheve.mjs` **5 / 5** (vraies pages, vrais clics sur les filtres) : page premium (`incomplete`, ancien document sans `stripeStatus`, `past_due`, `unpaid`) ; page admin avec un compte par cas (12 cas), colonnes Plan et Statut des deux tableaux, filtres, compteurs recalculés indépendamment, aucune valeur brute ni « Gratuit », aucune erreur JavaScript. Rejoué sur une copie avec les anciennes pages : 3 scénarios sur 5 échouent (le test détecte bien l'ancien comportement).
+- [ ] Non testé : vrai paiement 3D Secure refusé en mode test Stripe ; clic réel sur « Continuer » jusqu'à la page Stripe (le serveur renvoie bien l'URL reprise, vérifié côté fonction seulement) ; effet de `stripeStatus` sur les comptes existants tant qu'aucun webhook n'a réécrit leur document (le repli sans délai de grâce les couvre).

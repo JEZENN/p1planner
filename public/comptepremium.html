@@ -1108,7 +1108,7 @@ if (firebaseConfig.projectId !== "p1planner" || /typixclin/i.test(firebaseConfig
      RENDU DU STATUT — testable indépendamment de Firebase
      (normalized = { displayName, email, createdAt, premium:
        { status, trialEnd, accessEnd, planType, planMonths,
-         subscriptionStatus } })
+         subscriptionStatus, stripeStatus, paymentIssueGraceUntil } })
      ============================================================ */
   // Convertit iso/Date/Timestamp Firestore (objet {seconds,...} ou avec
   // .toDate()) en Date JS valide, ou null si absent/invalide. Avant ce
@@ -1191,7 +1191,19 @@ if (firebaseConfig.projectId !== "p1planner" || /typixclin/i.test(firebaseConfig
       return '<span class="metric-dot" style="background:' + dotColor + '"></span>' + (n <= 0 ? "Dernier jour" : n + (n === 1 ? " jour" : " jours"));
     }
 
-    if (p.status === "payment_issue" || p.subscriptionStatus === "past_due" || p.subscriptionStatus === "unpaid" || p.subscriptionStatus === "incomplete") {
+    // Premier paiement jamais abouti (validation bancaire refusée ou abandonnée) :
+    // rien n'a été prélevé, aucun moyen de paiement à mettre à jour. Les anciens
+    // documents n'ont pas stripeStatus : un payment_issue sans délai de grâce
+    // correspond à un abonnement 'incomplete'.
+    var paymentNotCompleted = p.status === "payment_issue" && (p.stripeStatus === "incomplete" || (!p.stripeStatus && !p.paymentIssueGraceUntil));
+
+    if (paymentNotCompleted) {
+      setTone("warning");
+      heroTag.textContent = "Paiement non abouti";
+      desc.textContent = "Ton paiement n'a pas abouti (la validation par ta banque n'a pas été terminée) : rien n'a été prélevé. Ouvre l'onglet « Abonnement mensuel » et clique sur « Continuer » pour reprendre le paiement, avec la même carte ou une autre.";
+      addMetric("Statut", "Paiement non abouti");
+      planSection.style.display = "";
+    } else if (p.status === "payment_issue" || p.subscriptionStatus === "past_due" || p.subscriptionStatus === "unpaid" || p.subscriptionStatus === "incomplete") {
       setTone("warning");
       heroTag.textContent = "Problème de paiement";
       desc.textContent = "Ton dernier prélèvement a échoué. Mets à jour ton moyen de paiement pour garder ton accès.";
@@ -1809,7 +1821,9 @@ if (firebaseConfig.projectId !== "p1planner" || /typixclin/i.test(firebaseConfig
             // abonnement mensuel résilié (reste actif jusqu'à la fin de la
             // période, aucune donnée perdue) d'un abonnement toujours en
             // renouvellement normal.
-            cancelAtPeriodEnd: !!latestEntitlement.cancelAtPeriodEnd
+            cancelAtPeriodEnd: !!latestEntitlement.cancelAtPeriodEnd,
+            stripeStatus: latestEntitlement.stripeStatus || null,
+            paymentIssueGraceUntil: latestEntitlement.paymentIssueGraceUntil || null
           }
         });
         stopActivationPollIfDone();

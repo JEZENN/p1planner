@@ -537,6 +537,54 @@ async function hasBlockingStripeSubscription(stripe, customerId, { ignoreCanceli
   });
 }
 
+/* Premier paiement mensuel inachevé : quand la validation bancaire (3D Secure)
+   échoue ou est abandonnée, Stripe crée l'abonnement en 'incomplete' — rien
+   n'est prélevé, aucun accès n'est donné. Plutôt que de bloquer le client
+   jusqu'à l'abandon de cet abonnement par Stripe, on le renvoie vers CE même
+   paiement, sans créer de session ni d'abonnement :
+     1. la session Checkout mensuelle encore ouverte (billingLocks) ;
+     2. sinon la facture ouverte de l'unique abonnement 'incomplete'.
+   Jamais de reprise si un abonnement réellement en cours existe (actif, essai,
+   impayé, suspendu). Aucun abonnement n'est annulé ici. Rien de payable, ou
+   erreur Stripe : null (comportement habituel). */
+async function findResumableMonthlyPayment(stripe, uid, customerId) {
+  let subs;
+  try {
+    subs = (await stripe.subscriptions.list({
+      customer: customerId, status: "all", limit: 10, expand: ["data.latest_invoice"]
+    })).data || [];
+  } catch (e) {
+    logger.warn("Reprise du paiement mensuel impossible (liste Stripe) :", e.message);
+    return null;
+  }
+  if (subs.some((s) => BLOCKING_STRIPE_STATUSES.includes(s.status) && s.status !== "incomplete")) return null;
+
+  try {
+    const lockSnap = await db_().doc(`billingLocks/${uid}`).get();
+    if (lockSnap.exists) {
+      const lock = lockSnap.data();
+      const expMs = lock.expiresAt && lock.expiresAt.toMillis ? lock.expiresAt.toMillis() : 0;
+      if (lock.state === "open" && lock.planType === "monthly" && lock.checkoutSessionId && expMs > Date.now()) {
+        let live = null;
+        try { live = await stripe.checkout.sessions.retrieve(lock.checkoutSessionId); } catch (e) { live = null; }
+        if (live && live.status === "open" && live.url) {
+          return { url: live.url, id: live.id, reused: true, resumed: "checkout" };
+        }
+      }
+    }
+  } catch (e) {
+    logger.warn("Reprise du paiement mensuel (session) impossible :", e.message);
+  }
+
+  const pending = subs.filter((s) => s.status === "incomplete");
+  if (pending.length !== 1) return null;
+  const inv = pending[0].latest_invoice;
+  if (inv && typeof inv === "object" && inv.status === "open" && inv.hosted_invoice_url) {
+    return { url: inv.hosted_invoice_url, id: inv.id, reused: true, resumed: "invoice" };
+  }
+  return null;
+}
+
 /* ═══════════════════════════════════════════════════════════════════════
    VERROU DE CHECKOUT PERSISTANT — billingLocks/{uid}
    ───────────────────────────────────────────────────────────────────────
@@ -774,6 +822,11 @@ exports.createCheckoutSession = onCall(
 
     const conflict = checkPurchaseConflict(entitlement, "monthly");
     if (conflict) throw new HttpsError("already-exists", conflict);
+
+    // Premier paiement inachevé (abonnement 'incomplete', rien de prélevé) :
+    // renvoi vers ce même paiement plutôt que blocage.
+    const resumable = await findResumableMonthlyPayment(stripe, auth.uid, customerId);
+    if (resumable) return resumable;
 
     if (await hasBlockingStripeSubscription(stripe, customerId)) {
       throw new HttpsError("already-exists", "Tu as déjà un abonnement en cours.");
@@ -1116,6 +1169,7 @@ async function syncSubscription(stripe, sub, fallbackUid) {
 
     tx.set(entRef, {
       status: access.status,
+      stripeStatus: sub.status,
       planType: "monthly",
       premiumUntil: toTs(access.premiumUntilMs),
       writeAccessUntil: toTs(access.writeAccessMs),

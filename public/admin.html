@@ -328,7 +328,8 @@ table.data-table tr:hover td{background:var(--surface-2)}
             <option value="">Tous les plans</option>
             <option value="premium">Premium</option>
             <option value="trial">Essai</option>
-            <option value="free">Expiré / gratuit</option>
+            <option value="payment_issue">Incident de paiement</option>
+            <option value="none">Sans accès</option>
           </select>
         </div>
         <div class="table-container">
@@ -356,7 +357,9 @@ table.data-table tr:hover td{background:var(--surface-2)}
             <option value="active">Actif</option>
             <option value="trial">Essai</option>
             <option value="expired">Expiré</option>
-            <option value="payment_issue">Incident de paiement</option>
+            <option value="incomplete">Paiement inachevé</option>
+            <option value="incomplete_expired">Paiement abandonné</option>
+            <option value="payment_failed">Prélèvement en échec</option>
           </select>
         </div>
         <div class="table-container">
@@ -568,14 +571,46 @@ function escapeHtml(s) {
   return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
-/* ── Statut Premium (entitlements) → libellé/badge partagé Users + Subs ── */
+/* ── Plan et statut affichés (Utilisateurs + Abonnements) ──
+   Le plan se déduit de l'accès réel, avec la même règle que firestore.rules
+   (writeAccessUntil dans le futur), et non du seul status stocké : un status
+   resté à trial ou active après l'échéance ne donne plus d'accès. */
+function tsMs(val) {
+  if (!val) return 0;
+  if (typeof val.toMillis === "function") return val.toMillis();
+  if (typeof val.seconds === "number") return val.seconds * 1000;
+  const t = new Date(val).getTime();
+  return isNaN(t) ? 0 : t;
+}
+function hasLiveAccess(ent) { return !!ent && tsMs(ent.writeAccessUntil) > Date.now(); }
+// Premier paiement jamais abouti : stripeStatus 'incomplete', ou (anciens documents sans
+// stripeStatus) payment_issue sans délai de grâce.
+function isIncompletePayment(ent) {
+  return !!ent && ent.status === "payment_issue" && (ent.stripeStatus === "incomplete" || (!ent.stripeStatus && !ent.paymentIssueGraceUntil));
+}
 function planInfo(ent) {
-  if (!ent) return { key: "free", label: "Gratuit", cls: "badge-free" };
-  const status = ent.status;
-  if (status === "active") return { key: "premium", label: ent.planType === "monthly" ? "Abonnement mensuel" : "Paiement unique", cls: "badge-premium" };
-  if (status === "trial") return { key: "trial", label: "Essai en cours", cls: "badge-trial" };
-  if (status === "payment_issue") return { key: "payment_issue", label: "Incident de paiement", cls: "badge-expired" };
-  return { key: "free", label: "Expiré", cls: "badge-expired" };
+  if (!ent) return { key: "none", label: "Sans accès", cls: "badge-free" };
+  if (!hasLiveAccess(ent)) return { key: "none", label: "Sans accès", cls: "badge-free" };
+  if (ent.status === "payment_issue") return { key: "payment_issue", label: "Incident de paiement", cls: "badge-expired" };
+  if (ent.status === "active") return { key: "premium", label: ent.planType === "monthly" ? "Abonnement mensuel" : "Paiement unique", cls: "badge-premium" };
+  const trialEnd = tsMs(ent.trialEndsAt);
+  if (ent.status === "trial" || trialEnd > Date.now()) {
+    const d = new Date(trialEnd || tsMs(ent.writeAccessUntil)).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" });
+    return { key: "trial", label: "Essai jusqu’au " + d, cls: "badge-trial" };
+  }
+  return { key: "premium", label: "Accès en cours", cls: "badge-premium" };
+}
+function statusInfo(ent) {
+  if (!ent || !ent.status) return { key: "", label: "—" };
+  if (ent.status === "active") return { key: "active", label: "Actif" };
+  if (ent.status === "trial") return { key: "trial", label: "Essai" };
+  if (ent.status === "expired") return { key: "expired", label: "Expiré" };
+  if (ent.status === "payment_issue") {
+    if (isIncompletePayment(ent)) return { key: "incomplete", label: "Paiement inachevé" };
+    if (ent.stripeStatus === "incomplete_expired") return { key: "incomplete_expired", label: "Paiement abandonné" };
+    return { key: "payment_failed", label: "Prélèvement en échec" };
+  }
+  return { key: ent.status, label: ent.status };
 }
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -670,8 +705,8 @@ async function loadUsers() {
     allUsers.forEach((u) => { if (u.referral) { const par = allUsers.find((x) => x.uid === u.referral.referrerUid); u.referral.referrerLabel = par ? (par.displayName || par.email || par.uid) : u.referral.referrerUid; } });
     usersView = allUsers.slice();
 
-    const premiumCount = allUsers.filter((u) => u.entitlement && u.entitlement.status === "active").length;
-    const trialCount = allUsers.filter((u) => u.entitlement && u.entitlement.status === "trial").length;
+    const premiumCount = allUsers.filter((u) => planInfo(u.entitlement).key === "premium").length;
+    const trialCount = allUsers.filter((u) => planInfo(u.entitlement).key === "trial").length;
     $("stat-total-users").textContent = allUsers.length;
     $("stat-trial-sub").textContent = `dont ${trialCount} en essai`;
     $("stat-premium-users").textContent = premiumCount;
@@ -710,7 +745,7 @@ function renderUsers() {
   if (!usersView.length) { tbody.innerHTML = '<tr><td colspan="6"><div class="empty-state"><i class="fas fa-user-slash"></i><p>Aucun résultat</p></div></td></tr>'; return; }
   tbody.innerHTML = usersView.map((u) => {
     const plan = planInfo(u.entitlement);
-    const statusLabel = u.entitlement ? (u.entitlement.status || "—") : "—";
+    const statusLabel = statusInfo(u.entitlement).label;
     return `<tr>
       <td>
         <div class="cell-name">${escapeHtml(u.displayName || "—")}${u.isAdmin ? '<span class="badge badge-admin">ADMIN</span>' : ""}</div>
@@ -735,7 +770,7 @@ window.__filterUsers = function () {
     }
     if (planFilter) {
       const plan = planInfo(u.entitlement);
-      if (plan.key !== planFilter && !(planFilter === "free" && plan.key === "free")) return false;
+      if (plan.key !== planFilter) return false;
     }
     return true;
   });
@@ -761,7 +796,7 @@ function renderSubsFiltered(list) {
         <div class="cell-sub">${escapeHtml(u.email || "")}</div>
       </td>
       <td><span class="badge ${plan.cls}">${plan.label}</span></td>
-      <td>${escapeHtml(u.entitlement.status || "—")}</td>
+      <td>${escapeHtml(statusInfo(u.entitlement).label)}</td>
       <td>${fmtDate(endsAt)}</td>
       <td class="cell-sub">${customerId ? escapeHtml(customerId) : "—"}</td>
     </tr>`;
@@ -771,7 +806,7 @@ window.__filterSubs = function () {
   const q = ($("subs-search").value || "").toLowerCase().trim();
   const statusFilter = $("subs-filter").value;
   const list = (window.__subsFull || []).filter((u) => {
-    if (statusFilter && (!u.entitlement || u.entitlement.status !== statusFilter)) return false;
+    if (statusFilter && statusInfo(u.entitlement).key !== statusFilter) return false;
     if (q) {
       const hay = `${u.displayName || ""} ${u.email || ""}`.toLowerCase();
       if (!hay.includes(q)) return false;
