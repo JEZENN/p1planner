@@ -18675,8 +18675,8 @@ window.p1RetirerSquelette = function (html) {
         <table class="items-table train-table">
           <thead>
             <tr id="train-thead-row">
-              <th data-sort="type">Type <i class="fas fa-sort sort-icon"></i></th><th data-sort="plateforme">Plateforme <i class="fas fa-sort sort-icon"></i></th><th data-sort="title">Intitulé <i class="fas fa-sort sort-icon"></i></th><th data-sort="matiere" style="text-align:center;">Matière <i class="fas fa-sort sort-icon"></i></th>
-              <th data-sort="statut">Statut <i class="fas fa-sort sort-icon"></i></th><th data-sort="score" class="p1-score-th">Note /20 <i class="fas fa-sort sort-icon"></i></th><th>Actions</th>
+              <th data-sort="type" data-col="type">Type <i class="fas fa-sort sort-icon"></i></th><th data-sort="plateforme" data-col="plateforme">Plateforme <i class="fas fa-sort sort-icon"></i></th><th data-sort="title" data-col="title">Intitulé <i class="fas fa-sort sort-icon"></i></th><th data-sort="matiere" data-col="matiere" style="text-align:center;">Matière <i class="fas fa-sort sort-icon"></i></th>
+              <th data-sort="statut" data-col="statut">Statut <i class="fas fa-sort sort-icon"></i></th><th data-sort="score" data-col="score" class="p1-score-th">Note /20 <i class="fas fa-sort sort-icon"></i></th><th data-col="actions">Actions</th>
             </tr>
           </thead>
           <tbody id="train-table-body"></tbody>
@@ -40128,7 +40128,7 @@ body.tc-kb-open-phone .flash-expand-btn {
                 <div class="whats-new-section-text">
                     <h4>Colonnes : votre tableau, votre ordre</h4>
                     <p>
-                        Dans <strong>Mes cours</strong>, maintenez l’intitulé d’une colonne appuyé, puis glissez-le pour la déplacer.
+                        Dans <strong>Mes cours</strong> et <strong>Entraînements</strong>, maintenez l’intitulé d’une colonne appuyé, puis glissez-le pour la déplacer.
                         La colonne <strong>Ressources</strong> ne vous sert pas&nbsp;? Masquez-la dans <strong>Paramètres → Colonne Ressources</strong>.
                     </p>
                 </div>
@@ -43012,8 +43012,8 @@ document.addEventListener('touchend', function(e) {
   table-layout: fixed;
 }
 /* Colonne Matière : toujours visible avec une largeur minimale */
-#page-entrainements .train-table th:nth-child(4),
-#page-entrainements .train-table td:nth-child(4) {
+#page-entrainements .train-table th[data-col="matiere"],
+#page-entrainements .train-table td[data-col="matiere"] {
   min-width: 110px;
 }
 
@@ -44142,13 +44142,13 @@ document.addEventListener('touchend', function(e) {
 .train-notes-header-info { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; flex-wrap: wrap; }
 
 /* Colonnes tableau */
-.train-table th:nth-child(1) { width: 96px; }
-.train-table th:nth-child(2) { width: 114px; }
-.train-table th:nth-child(3) { min-width: 200px; width: 254px; }   /* 240 → 254 en part de largeur : colonne « Note /20 » ajoutée */
-.train-table th:nth-child(4) { width: 112px; text-align: center; }
-.train-table th:nth-child(5) { width: 90px; }
-.train-table th:nth-child(6) { width: 84px; text-align: center; }   /* Note /20 */
-.train-table th:nth-child(7) { width: 180px; }
+.train-table th[data-col="type"] { width: 96px; }
+.train-table th[data-col="plateforme"] { width: 114px; }
+.train-table th[data-col="title"] { min-width: 200px; width: 254px; }   /* 240 → 254 en part de largeur : colonne « Note /20 » ajoutée */
+.train-table th[data-col="matiere"] { width: 112px; text-align: center; }
+.train-table th[data-col="statut"] { width: 90px; }
+.train-table th[data-col="score"] { width: 84px; text-align: center; }   /* Note /20 */
+.train-table th[data-col="actions"] { width: 180px; }
 /* Note sur 20 des entraînements : pastille rouge → vert (10 paliers : niveau = ceil(note / 2), de 1 à 10) ; --p1-score-fg-N = couleur du texte, choisie pour la lisibilité (contraste ≥ 4,5) */
 :root { --p1-score-1: #991b1b; --p1-score-2: #b91c1c; --p1-score-3: #dc2626; --p1-score-4: #ea580c; --p1-score-5: #f59e0b;
     --p1-score-6: #ca8a04; --p1-score-7: #84cc16; --p1-score-8: #22c55e; --p1-score-9: #16a34a; --p1-score-10: #15803d;
@@ -44167,13 +44167,13 @@ html[data-theme="pastel"] { --p1-score-1: #ad5555; --p1-score-2: #b25c55; --p1-s
 /* moins de 1100 px : largeurs compactes, le tableau tient sans défiler à 1024 px (878 px, comme avant la colonne Note) */
 @media (max-width: 1099px) {
   #page-entrainements .train-table { min-width: 878px; }
-  .train-table th:nth-child(1) { width: 96px; }
-  .train-table th:nth-child(3) { width: 220px; }
-  .train-table th:nth-child(4) { width: 100px; }
-  .train-table th:nth-child(6) { width: 84px; }
-  .train-table th:nth-child(7) { width: 174px; }
+  .train-table th[data-col="type"] { width: 96px; }
+  .train-table th[data-col="title"] { width: 220px; }
+  .train-table th[data-col="matiere"] { width: 100px; }
+  .train-table th[data-col="score"] { width: 84px; }
+  .train-table th[data-col="actions"] { width: 174px; }
   .train-table td.p1-score-cell { padding-left: 6px; padding-right: 6px; }
-  .train-table td:nth-child(7) { padding-left: 6px; padding-right: 6px; }
+  .train-table td[data-col="actions"] { padding-left: 6px; padding-right: 6px; }
 }
 .p1-score-badge:hover { filter: brightness(0.9); transform: scale(1.06); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14); }
 .p1-score-badge:active { transform: scale(0.94); }
@@ -45408,6 +45408,7 @@ window.renderTrainTable = function() {
 
   if (list.length === 0) {
     tbody.innerHTML = '';
+    if (window.tpxCols) window.tpxCols.rendu('train');   // l'en-tête suit aussi quand la liste est vide
     if (emptyEl) {
       var _noTrainFiltersActive = !trainFilterSearch && trainFilterTypes.length === 0 &&
         trainFilterMatieres.length === 0 && trainFilterPlateformes.length === 0 && trainFilterStatuts.length === 0;
@@ -45589,6 +45590,9 @@ window.renderTrainTable = function() {
         });
       }
 
+      td1.dataset.col = 'type'; td4.dataset.col = 'plateforme'; td2.dataset.col = 'title'; td3.dataset.col = 'matiere';
+      td5.dataset.col = 'statut'; tdScore.dataset.col = 'score'; td6.dataset.col = 'actions';
+
       tr.appendChild(td1);
       tr.appendChild(td4);
       tr.appendChild(td2);
@@ -45601,6 +45605,7 @@ window.renderTrainTable = function() {
       console.error('Train render row error:', err, t);
     }
   });
+  if (window.tpxCols) window.tpxCols.rendu('train');   // ordre des colonnes choisi
   _settleKeep.forEach(function (k) {
     var nb = tbody.querySelector('tr[data-train-id="' + k.id + '"] .p1-score-badge');
     if (nb) window._p1ScoreBadgeSettle(nb, k.w, k.ms);
@@ -80147,10 +80152,10 @@ html.tpx-res-off #page-items .filter-bar .config-resources-btn[onclick^="openRes
 </script>
 <style id="p1-cols-css">
 /* Colonnes déplaçables : appui prolongé sur un intitulé, puis glisser à gauche ou à droite */
-#page-items .items-container > .items-table thead th { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+:is(#page-items, #page-entrainements) .items-container > .items-table thead th { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .tpx-cols-hote { position: relative; }
-#page-items .items-container.tpx-cols-hote { overflow-y: hidden !important; }   /* jamais de barre verticale pendant le geste : le tableau garde sa largeur */
-#page-items .items-container.tpx-cols-fige { overflow: hidden !important; }   /* tableau entier à l'écran : pas de barre horizontale non plus (arrondis selon l'échelle d'affichage) */
+:is(#page-items, #page-entrainements) .items-container.tpx-cols-hote { overflow-y: hidden !important; }   /* jamais de barre verticale pendant le geste : le tableau garde sa largeur */
+:is(#page-items, #page-entrainements) .items-container.tpx-cols-fige { overflow: hidden !important; }   /* tableau entier à l'écran : pas de barre horizontale non plus (arrondis selon l'échelle d'affichage) */
 /* voile transparent pendant le geste : curseur « main fermée » et survols coupés, sans toucher au style du reste de la page */
 .tpx-cols-voile { position: fixed; inset: 0; z-index: 2147483000; cursor: grabbing; background: transparent; }
 /* plaque sous la colonne soulevée : une seule surface, qui glisse avec elle */
@@ -80159,50 +80164,56 @@ html.tpx-res-off #page-items .filter-bar .config-resources-btn[onclick^="openRes
 .tpx-col-plaque.on { opacity: 1; }
 [data-theme="dark"] .tpx-col-plaque { box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--primary) 55%, transparent), 0 10px 28px rgba(0, 0, 0, 0.5); }
 .tpx-col-prise { position: relative !important; top: auto !important; left: auto !important; z-index: 2 !important; }
-#page-items .items-container > .items-table thead th { position: relative; top: auto; left: auto; transition: background-color .18s ease, color .18s ease; }
-#page-items .items-container > .items-table thead th.tpx-col-teinte { color: var(--primary); background: rgba(59, 130, 246, 0.12) !important; background: color-mix(in srgb, var(--primary) 12%, var(--gray-50)) !important; border-radius: 12px 12px 0 0; }
+:is(#page-items, #page-entrainements) .items-container > .items-table thead th { position: relative; top: auto; left: auto; transition: background-color .18s ease, color .18s ease; }
+:is(#page-items, #page-entrainements) .items-container > .items-table thead th.tpx-col-teinte { color: var(--primary); background: rgba(59, 130, 246, 0.12) !important; background: color-mix(in srgb, var(--primary) 12%, var(--gray-50)) !important; border-radius: 12px 12px 0 0; }
 /* survol d'un intitulé : fond légèrement teinté et petite poignée (six points) en haut, sans changer la mise en page */
-#page-items .items-container > .items-table thead th::after { content: ''; position: absolute; top: 4px; left: 50%; width: 15px; height: 8px; margin-left: -7.5px; pointer-events: none; opacity: 0; transform: translateY(2px); transition: opacity .18s ease, transform .18s ease; color: var(--primary); background: radial-gradient(circle, currentColor 1.1px, transparent 1.6px) 0 0 / 5px 4px; }
-#page-items .items-container > .items-table thead th.tpx-col-teinte::after { opacity: .85; transform: none; }
+:is(#page-items, #page-entrainements) .items-container > .items-table thead th::after { content: ''; position: absolute; top: 4px; left: 50%; width: 15px; height: 8px; margin-left: -7.5px; pointer-events: none; opacity: 0; transform: translateY(2px); transition: opacity .18s ease, transform .18s ease; color: var(--primary); background: radial-gradient(circle, currentColor 1.1px, transparent 1.6px) 0 0 / 5px 4px; }
+:is(#page-items, #page-entrainements) .items-container > .items-table thead th.tpx-col-teinte::after { opacity: .85; transform: none; }
 @media (hover: hover) and (pointer: fine) {
-    #page-items .items-container > .items-table thead th[data-col]:not(.tpx-col-teinte):hover { background: rgba(59, 130, 246, 0.07) !important; background: color-mix(in srgb, var(--primary) 7%, var(--gray-50)) !important; }
-    #page-items .items-container > .items-table thead th:hover::after { opacity: .85; transform: none; }
-    #page-items .items-container > .items-table thead th:not([data-sort]) { cursor: grab; }
+    :is(#page-items, #page-entrainements) .items-container > .items-table thead th[data-col]:not(.tpx-col-teinte):hover { background: rgba(59, 130, 246, 0.07) !important; background: color-mix(in srgb, var(--primary) 7%, var(--gray-50)) !important; }
+    :is(#page-items, #page-entrainements) .items-container > .items-table thead th:hover::after { opacity: .85; transform: none; }
+    :is(#page-items, #page-entrainements) .items-container > .items-table thead th:not([data-sort]) { cursor: grab; }
 }
-@media (prefers-reduced-motion: reduce) { .tpx-col-plaque, #page-items .items-container > .items-table thead th, #page-items .items-container > .items-table thead th::after { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .tpx-col-plaque, :is(#page-items, #page-entrainements) .items-container > .items-table thead th, :is(#page-items, #page-entrainements) .items-container > .items-table thead th::after { transition: none; } }
 </style>
 <script id="p1-cols-js">
-/* Colonnes déplaçables de « Mes cours » ; ordre gardé par compte, synchronisé entre appareils */
+/* Colonnes déplaçables de « Mes cours » et des « Entraînements » ; ordre gardé par compte, synchronisé entre appareils */
 (function () {
     'use strict';
     if (window.tpxCols || !window.p1SuiviReglage) return;
-    var CHAMP = 'coursesColOrder', DEF = ['num', 'name', 'specialty', 'tours', 'days', 'resources'];
+    var VUES = {
+        items: { page: '#page-items', champ: 'coursesColOrder', cle: 'p1_cols_courses__', def: ['num', 'name', 'specialty', 'tours', 'days', 'resources'] },
+        train: { page: '#page-entrainements', champ: 'trainColOrder', cle: 'p1_cols_train__', def: ['type', 'plateforme', 'title', 'matiere', 'statut', 'score', 'actions'] }
+    };
+    var TETES = '#page-items .items-table thead, #page-entrainements .items-table thead';
     var APPUI_SOURIS = 260, APPUI_DOIGT = 320, TOLERANCE = 9, DUREE = 220, COURBE = 'cubic-bezier(.22,.8,.28,1)', BORD = 52;
     var P = null;   /* appui en cours, colonne pas encore soulevée */
     var D = null;   /* colonne soulevée */
-    var finClic = 0, localA = 0, memo = null;
+    var finClic = 0;
 
     /* ---------- ordre enregistré ---------- */
     function uid() { return (window.currentUser && window.currentUser.uid) || ''; }
-    function cle() { return 'p1_cols_courses__' + uid(); }
-    function normal(l) {   /* clés connues, sans doublon ; une colonne absente reprend sa place après sa voisine habituelle */
-        var r = [];
+    function cle(v) { return VUES[v].cle + uid(); }
+    function normal(v, l) {   /* clés connues, sans doublon ; une colonne absente reprend sa place après sa voisine habituelle */
+        var DEF = VUES[v].def, r = [];
         (Array.isArray(l) ? l : []).forEach(function (k) { if (DEF.indexOf(k) >= 0 && r.indexOf(k) < 0) r.push(k); });
         DEF.forEach(function (k, i) { if (r.indexOf(k) >= 0) return; r.splice(i ? r.indexOf(DEF[i - 1]) + 1 : 0, 0, k); });
         return r;
     }
-    function ordre() {
-        var u = uid();
-        if (memo && memo.uid === u) return memo.o;
-        var l = null; try { l = JSON.parse(localStorage.getItem(cle()) || 'null'); } catch (e) {}
-        memo = { uid: u, o: normal(l) };
-        return memo.o;
+    function ordre(v) {
+        var u = uid(), m = VUES[v].memo;
+        if (m && m.uid === u) return m.o;
+        var l = null; try { l = JSON.parse(localStorage.getItem(cle(v)) || 'null'); } catch (e) {}
+        VUES[v].memo = { uid: u, o: normal(v, l) };
+        return VUES[v].memo.o;
     }
-    function retenir(o) { memo = { uid: uid(), o: o }; try { if (uid()) localStorage.setItem(cle(), JSON.stringify(o)); } catch (e) {} }
-    var envoi = window.p1SuiviReglage(CHAMP, cle, function () { return ordre().slice(); });
+    function retenir(v, o) { VUES[v].memo = { uid: uid(), o: o }; try { if (uid()) localStorage.setItem(cle(v), JSON.stringify(o)); } catch (e) {} }
+    Object.keys(VUES).forEach(function (v) {
+        VUES[v].envoi = window.p1SuiviReglage(VUES[v].champ, function () { return cle(v); }, function () { return ordre(v).slice(); });
+    });
 
     /* ---------- mise en place ---------- */
-    function table() { return document.querySelector('#page-items .items-container > .items-table'); }
+    function table(v) { return document.querySelector(VUES[v].page + ' .items-container > .items-table'); }
     function ranger(par, o) {
         if (!par) return;
         var ch = par.children, m = {}, seq = [], i, k;
@@ -80211,26 +80222,26 @@ html.tpx-res-off #page-items .filter-bar .config-resources-btn[onclick^="openRes
         if (seq.join() === voulu.join()) return;
         voulu.forEach(function (x) { par.appendChild(m[x]); });
     }
-    function placer() {
-        var t = table(); if (!t) return; var o = ordre();
+    function placer(v) {
+        var t = table(v); if (!t) return; var o = ordre(v);
         ranger(t.tHead && t.tHead.rows[0], o);
         var b = t.tBodies[0]; if (b) for (var i = 0; i < b.rows.length; i++) ranger(b.rows[i], o);
     }
 
     /* ---------- mesures ---------- */
-    function tete() { var t = table(); return t && t.tHead && t.tHead.rows[0]; }
+    function tete(v) { var t = table(v); return t && t.tHead && t.tHead.rows[0]; }
     function caseDe(ligne, k) {
         for (var c = ligne.firstElementChild; c; c = c.nextElementSibling) if (c.getAttribute('data-col') === k) return c;
         return null;
     }
-    function cadre() { var t = table(); return t && t.parentElement; }
+    function cadre(v) { var t = table(v); return t && t.parentElement; }
     function lignesVues() {   /* seulement les lignes à l'écran : le geste reste léger, même sur une longue liste */
-        var t = table(), l = (t && t.tBodies[0] || { rows: [] }).rows, r = [], h = window.innerHeight;
+        var t = table(D.v), l = (t && t.tBodies[0] || { rows: [] }).rows, r = [], h = window.innerHeight;
         for (var i = 0; i < l.length; i++) { var b = l[i].getBoundingClientRect(); if (b.bottom < -80) continue; if (b.top > h + 80) break; r.push(l[i]); }
         return r;
     }
     function reunir() {   /* cases visibles de chaque colonne, intitulé compris */
-        D.cases = {}; D.tete = tete(); D.cadre = cadre();
+        D.cases = {}; D.tete = tete(D.v); D.cadre = cadre(D.v);
         var l = lignesVues(); if (D.tete) l.unshift(D.tete);
         D.cols.forEach(function (c) { D.cases[c.k] = l.map(function (x) { return caseDe(x, c.k); }).filter(Boolean); });
     }
@@ -80254,25 +80265,25 @@ html.tpx-res-off #page-items .filter-bar .config-resources-btn[onclick^="openRes
         D.cols.forEach(function (c) { if (c.k !== k) D.cases[c.k].forEach(function (el) { el.style.transition = D.anim ? 'transform ' + DUREE + 'ms ' + COURBE : 'none'; }); });
         cad.classList.add('tpx-cols-hote'); if (D.fige) cad.classList.add('tpx-cols-fige');
         var corps = D.cases[k][1] || D.cases[k][0];
-        var rt = table().getBoundingClientRect(), haut = rt.top - cad.getBoundingClientRect().top - cad.clientTop + cad.scrollTop;
+        var rt = table(D.v).getBoundingClientRect(), haut = rt.top - cad.getBoundingClientRect().top - cad.clientTop + cad.scrollTop;
         D.plaques = [plaque(cad, haut, Math.floor(rt.height) - 1, fond(corps))];   /* un peu plus courte que le tableau : ne l'agrandit jamais */
         void cad.offsetWidth;
         D.cases[k][0].classList.add('tpx-col-teinte');
         D.plaques.forEach(function (p) { if (!D.anim) p.style.transition = 'none'; p.classList.add('on'); });
     }
     function lever() {
-        var k = P.k, t = tete(), cad = cadre(); if (!t || !cad) { P = null; return; }
+        var v = P.v, k = P.k, t = tete(v), cad = cadre(v); if (!t || !cad) { P = null; return; }
         var fige = cad.scrollWidth - cad.clientWidth <= 1;
         cad.classList.add('tpx-cols-hote'); if (fige) cad.classList.add('tpx-cols-fige');   /* avant les mesures */
         var rc = cad.getBoundingClientRect(), cols = [];
-        ordre().forEach(function (c) {
+        ordre(v).forEach(function (c) {
             var el = caseDe(t, c); if (!el) return; var r = el.getBoundingClientRect(); if (!r.width) return;
             cols.push({ k: c, w: r.width, g: r.left - rc.left - cad.clientLeft + cad.scrollLeft });
         });
         var i = cols.map(function (c) { return c.k; }).indexOf(k);
         if (i < 0 || cols.length < 2) { cad.classList.remove('tpx-cols-hote', 'tpx-cols-fige'); P = null; return; }
         var par = {}; cols.forEach(function (c) { par[c.k] = c; });
-        D = { k: k, i: i, cols: cols, par: par, col: cols[i], x0: cols[0].g, fin: cols[cols.length - 1].g + cols[cols.length - 1].w, ecart: Math.max(0, cols[1].g - cols[0].g - cols[0].w),
+        D = { v: v, k: k, i: i, cols: cols, par: par, col: cols[i], x0: cols[0].g, fin: cols[cols.length - 1].g + cols[cols.length - 1].w, ecart: Math.max(0, cols[1].g - cols[0].g - cols[0].w),
             px: P.x, ox: P.x, s0: cad.scrollLeft, dx: 0, pos: i, src: P.src, fige: fige, seq: cols.map(function (c) { return c.k; }),
             anim: !window.matchMedia('(prefers-reduced-motion: reduce)').matches };
         D.but = D.seq.slice(); P = null;
@@ -80351,23 +80362,23 @@ html.tpx-res-off #page-items .filter-bar .config-resources-btn[onclick^="openRes
         window.removeEventListener('wheel', bloquer, { capture: true });
         voile(false);
         if (d.but.join() !== d.seq.join()) {
-            var plein = ordre(), o = d.but.slice();
+            var V = VUES[d.v], plein = ordre(d.v), o = d.but.slice();
             plein.forEach(function (k, i) { if (o.indexOf(k) < 0) o.splice(i ? o.indexOf(plein[i - 1]) + 1 : 0, 0, k); });   /* colonne masquée : elle suit sa voisine de gauche */
-            retenir(o); localA = Date.now(); placer();
-            envoi.marquer();   /* noté comme dû tout de suite, envoyé après l'affichage */
-            var compte = uid(); setTimeout(function () { if (uid() === compte) envoi.envoyer(); }, 0);
+            retenir(d.v, o); V.localA = Date.now(); placer(d.v);
+            V.envoi.marquer();   /* noté comme dû tout de suite, envoyé après l'affichage */
+            var compte = uid(); setTimeout(function () { if (uid() === compte) V.envoi.envoyer(); }, 0);
         }
         if (d.cadre) { d.cadre.classList.remove('tpx-cols-hote', 'tpx-cols-fige'); void d.cadre.offsetWidth; }
         els.forEach(function (el) { el.style.transition = ''; });
     }
 
     /* ---------- gestes ---------- */
-    function appui(e, x, y, src) {
+    function appui(v, e, x, y, src) {
         if (P || D) return;
         if (e.target.closest && e.target.closest('button, a, input, select')) return;
-        var t = tete(), n = e.target; while (n && n.parentElement !== t) n = n.parentElement; if (!n) return;
+        var t = tete(v), n = e.target; while (n && n.parentElement !== t) n = n.parentElement; if (!n) return;
         var k = n.getAttribute('data-col'); if (!k) return;
-        P = { k: k, x: x, y: y, x0: x, y0: y, src: src };
+        P = { v: v, k: k, x: x, y: y, x0: x, y0: y, src: src };
         P.t = setTimeout(function () { if (P) lever(); }, src === 'doigt' ? APPUI_DOIGT : APPUI_SOURIS);
     }
     function relacher() { if (P) { clearTimeout(P.t); P = null; } }
@@ -80375,11 +80386,11 @@ html.tpx-res-off #page-items .filter-bar .config-resources-btn[onclick^="openRes
         if (P && P.src === src) { P.x = x; P.y = y; if (Math.abs(x - P.x0) > TOLERANCE || Math.abs(y - P.y0) > TOLERANCE) { if (src === 'doigt') relacher(); } return; }
         if (D && D.src === src && !D.pose) { if (Math.abs(x - D.px) > 0) D.bouge = true; D.px = x; }
     }
-    function lier() {
-        var t = tete(); if (!t) return; t = t.parentElement;
+    function lier(v) {
+        var t = tete(v); if (!t) return; t = t.parentElement;
         if (t._tpxCols) return; t._tpxCols = true;
-        t.addEventListener('pointerdown', function (e) { if (e.pointerType === 'touch' || e.button !== 0 || e.ctrlKey) return; appui(e, e.clientX, e.clientY, 'souris'); });
-        t.addEventListener('touchstart', function (e) { if (e.touches.length > 1) { relacher(); poser(true); return; } var p = e.touches[0]; appui(e, p.clientX, p.clientY, 'doigt'); }, { passive: true });
+        t.addEventListener('pointerdown', function (e) { if (e.pointerType === 'touch' || e.button !== 0 || e.ctrlKey) return; appui(v, e, e.clientX, e.clientY, 'souris'); });
+        t.addEventListener('touchstart', function (e) { if (e.touches.length > 1) { relacher(); poser(true); return; } var p = e.touches[0]; appui(v, e, p.clientX, p.clientY, 'doigt'); }, { passive: true });
         t.addEventListener('touchmove', function (e) { var p = e.touches[0]; bouger(p.clientX, p.clientY, 'doigt'); if (D && e.cancelable) e.preventDefault(); }, { passive: false });
         t.addEventListener('touchend', function (e) { relacher(); if (D) { if (e.cancelable) e.preventDefault(); if (D.src === 'doigt') poser(false); } });
         t.addEventListener('touchcancel', function () { relacher(); if (D && D.src === 'doigt') poser(true); });
@@ -80392,13 +80403,14 @@ html.tpx-res-off #page-items .filter-bar .config-resources-btn[onclick^="openRes
     window.addEventListener('resize', function () { relacher(); poser(true); });
     window.addEventListener('keydown', function (e) { if (e.key === 'Escape' && D && !D.pose) { e.preventDefault(); e.stopPropagation(); poser(true); } }, true);
     /* le relâchement ne doit pas trier la colonne */
-    window.addEventListener('click', function (e) { if (Date.now() < finClic && e.target.closest && e.target.closest('#page-items .items-table thead')) { finClic = 0; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+    window.addEventListener('click', function (e) { if (Date.now() < finClic && e.target.closest && e.target.closest(TETES)) { finClic = 0; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 
     /* ---------- après chaque affichage du tableau ---------- */
-    function rendu() {
-        if (window.tpxRes) window.tpxRes.sync();
-        placer(); lier();
-        if (D) {   /* tableau redessiné pendant le geste (autre appareil, sauvegarde) : la colonne reste en main */
+    function rendu(v) {
+        v = v || 'items';
+        if (v === 'items' && window.tpxRes) window.tpxRes.sync();
+        placer(v); lier(v);
+        if (D && D.v === v) {   /* tableau redessiné pendant le geste (autre appareil, sauvegarde) : la colonne reste en main */
             D.plaques.forEach(function (p) { p.remove(); });
             reunir(); if (!D.tete || !D.cadre || !D.cases[D.k].length) { D.plaques = []; D.but = D.seq; finir(); return; }
             var a = D.anim; D.anim = false; habiller(); decaler(); poserX(D.pose ? D.dep : D.dx); void D.cadre.offsetWidth; D.anim = a;
@@ -80407,18 +80419,31 @@ html.tpx-res-off #page-items .filter-bar .config-resources-btn[onclick^="openRes
             D.cols.forEach(function (c) { if (c.k !== D.k) D.cases[c.k].forEach(function (el) { el.style.transition = a ? 'transform ' + DUREE + 'ms ' + COURBE : 'none'; }); });
         }
     }
-    /* réglages du compte (autre appareil) */
+    /* réglages du compte (autre appareil) : jamais pendant un geste ni pendant une saisie dans un tableau
+       (déplacer une case qui a le curseur le lui ferait perdre) */
+    var recu = null, tRecu = 0;
+    function occupe() { var a = document.activeElement; return !!D || !!(a && a.tagName === 'INPUT' && a.closest('.items-table')); }
+    function appliquer() {
+        if (!recu) return;
+        if (occupe()) { tRecu = setTimeout(appliquer, 700); return; }
+        var data = recu.data, compte = recu.uid; recu = null;
+        if (compte !== uid()) return;
+        if (window.tpxRes) window.tpxRes.distant(data);
+        Object.keys(VUES).forEach(function (v) {
+            var V = VUES[v];
+            if (V.envoi.rattraper()) return;
+            var l = data[V.champ]; if (!Array.isArray(l) || Date.now() - (V.localA || 0) < 4000) return;
+            var o = normal(v, l); if (o.join() === ordre(v).join()) return;
+            retenir(v, o); placer(v);
+        });
+    }
     function distant(data) {
         if (!data) return;
-        if (D) { setTimeout(function () { distant(data); }, 700); return; }   /* jamais pendant un geste */
-        if (window.tpxRes) window.tpxRes.distant(data);
-        if (envoi.rattraper()) return;
-        var l = data[CHAMP]; if (!Array.isArray(l) || Date.now() - localA < 4000) return;
-        var o = normal(l); if (o.join() === ordre().join()) return;
-        retenir(o); placer();
+        recu = { uid: uid(), data: Object.assign({}, recu && recu.uid === uid() ? recu.data : null, data) };
+        clearTimeout(tRecu); appliquer();
     }
-    window.tpxCols = { rendu: rendu, distant: distant, ordre: function () { return ordre().slice(); } };
-    rendu();
+    window.tpxCols = { rendu: rendu, distant: distant, ordre: function (v) { return ordre(v || 'items').slice(); } };
+    rendu('items'); rendu('train');
 })();
 </script>
 </body>

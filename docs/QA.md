@@ -1188,3 +1188,12 @@ Vraie page + émulateurs, PC 1366 × 900 et téléphone 390 × 844. Local, rien 
 - Constat : après un dépôt, l'écriture des préférences fait redessiner tout le tableau (comportement existant), avec parfois une image longue (jusqu'à 250 ms sur une liste de 60 cours dans le test) une fois la colonne posée.
 
 **Mise en ligne (21 décembre 2026)** des deux passages « Premier paiement mensuel inachevé » et « Colonnes » (les mentions « rien de déployé » datent d'avant) : `createCheckoutSession`, `stripeWebhook` et Hosting déployés sur le projet `p1planner` ; `tableur.html`, `admin.html` et `comptepremium.html` servis identiques au dépôt. Règles Firestore et Storage non redéployées (inchangées). Paiement réel et vrais appareils toujours à essayer.
+
+## Colonnes des « Entraînements » (passage du 22 décembre 2026)
+
+Émulateurs Auth / Firestore (projet de test), Chrome sans interface. Toucher **émulé**.
+
+- [x] `colonnes.mjs` 21 / 21, dont C12 (souris, largeurs, tri, saisie de note, 2e appareil) et C13 (redessin pendant le geste, Échap, 390 px et iPad).
+- [x] `delete-animation` 4 / 4.
+- [ ] `train-score` : 34 / 37. TS12 (rang des entrées des Nouveautés, test pas à jour) et TH5 (en-tête du cahier d’erreurs à 375 px pendant la saisie d’une note : un élément dépasse) échouent à l’identique sur la version précédente. TH10-rm a échoué une fois (« Node is detached »), puis passe sur les deux versions.
+- [ ] À faire sur vrais appareils : le geste dans les Entraînements sur iPad et iPhone.

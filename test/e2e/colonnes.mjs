@@ -1,4 +1,4 @@
-/* « Mes cours » : colonnes déplaçables (appui prolongé), colonne « Ressources faites » masquable,
+/* « Mes cours » et « Entraînements » : colonnes déplaçables (appui prolongé), colonne « Ressources faites » masquable,
    liste des numéros de « Nouveau créneau » bornée au clavier, entrée des Nouveautés.
    Vraies souris / vrais doigts (CDP) ; l'état serveur est relu par le SDK d'administration de l'émulateur.
    Le toucher et le clavier sont émulés : un iPad / iPhone réel n'est pas couvert (voir docs/QA.md).
@@ -42,41 +42,41 @@ async function cours(u, vp = PC, extra = {}) {
 }
 
 /* ordre visuel des intitulés et de la première ligne */
-const vue = (pg) => pg.evaluate((TB) => {
+const vue = (pg, t = TB) => pg.evaluate((TB) => {
   const vis = (p) => [...p.children].filter((c) => c.getBoundingClientRect().width > 0).sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left).map((c) => c.dataset.col).join();
   const t = document.querySelector(TB);
   return { tete: vis(t.tHead.rows[0]), ligne: t.tBodies[0].rows[0] ? vis(t.tBodies[0].rows[0]) : "" };
-}, TB);
+}, t);
 /* écart maximal (px) entre chaque case et son intitulé, sur les 12 premières lignes */
-const decalage = (pg) => pg.evaluate((TB) => {
+const decalage = (pg, t = TB) => pg.evaluate((TB) => {
   const t = document.querySelector(TB), h = {}; [...t.tHead.rows[0].children].forEach((c) => { h[c.dataset.col] = c.getBoundingClientRect(); });
   let max = 0;
   [...t.tBodies[0].rows].slice(0, 12).forEach((l) => [...l.children].forEach((c) => { const r = c.getBoundingClientRect(), x = h[c.dataset.col]; if (x.width) max = Math.max(max, Math.abs(r.left - x.left), Math.abs(r.width - x.width)); }));
   return Math.round(max * 10) / 10;
-}, TB);
+}, t);
 const lignes = (pg) => pg.evaluate(() => [...document.querySelectorAll("#items-table-body tr")].slice(0, 8).map((l) => l.querySelector('[data-col="name"]').textContent.trim()).join("|"));
 const triClasses = (pg) => pg.evaluate((TB) => [...document.querySelector(TB).tHead.querySelectorAll("th[data-sort]")].map((h) => h.dataset.sort + ":" + h.querySelector("i").className + ":" + h.className).join(";"), TB);
-const restes = (pg) => pg.evaluate((TB) => {
+const restes = (pg, t = TB) => pg.evaluate((TB) => {
   let n = document.querySelectorAll(".tpx-cols-voile, .tpx-col-plaque, .tpx-col-prise, .tpx-col-teinte, .tpx-cols-hote, .tpx-cols-fige").length;
   document.querySelector(TB).querySelectorAll("th, td").forEach((c) => { if (c.style.transform || c.style.willChange || c.style.transition) n++; });
   return n;
-}, TB);
-const centre = (pg, k) => pg.evaluate((TB, k) => {
+}, t);
+const centre = (pg, k, t = TB) => pg.evaluate((TB, k) => {
   const th = document.querySelector(`${TB} thead th[data-col="${k}"]`); let r = th.getBoundingClientRect();
   if (r.top < 90 || r.bottom > window.innerHeight - 90) { window.scrollBy(0, r.top - 250); r = th.getBoundingClientRect(); }
   return { x: r.left + r.width / 2, y: r.top + r.height * 0.65, g: r.left, d: r.right, w: r.width, h: r.height };
-}, TB, k);
+}, t, k);
 /* distance à parcourir : nombre de px, ou { k, cote } = bord gauche / droit d'une autre colonne */
-async function ecartVers(pg, k, dest) {
+async function ecartVers(pg, k, dest, t) {
   if (typeof dest === "number") return dest;
-  const a = await centre(pg, k), b = await centre(pg, dest.k);
+  const a = await centre(pg, k, t), b = await centre(pg, dest.k, t);
   return dest.cote === "g" ? b.g - a.g : b.d - a.d;
 }
 const posee = (pg) => pg.waitForFunction(() => !document.querySelector(".tpx-col-plaque, .tpx-cols-voile"), { timeout: 8000 });
 
 async function souris(pg, k, dest, o = {}) {
-  await centre(pg, k); await sleep(80);
-  const p = await centre(pg, k), dx = await ecartVers(pg, k, dest);
+  await centre(pg, k, o.t); await sleep(80);
+  const p = await centre(pg, k, o.t), dx = await ecartVers(pg, k, dest, o.t);
   await pg.mouse.move(p.x, p.y); await pg.mouse.down();
   try { await pg.waitForSelector(".tpx-cols-voile", { timeout: 4000 }); } catch (e) { await pg.mouse.up(); return false; }
   if (o.pris) await o.pris();
@@ -89,8 +89,8 @@ async function souris(pg, k, dest, o = {}) {
 }
 /* doigt réel (CDP) : appui prolongé puis glissé ; rapide = glissé immédiat (défilement) */
 async function doigt(pg, k, dx, o = {}) {
-  await centre(pg, k); await sleep(120);
-  const p = await centre(pg, k), c = await pg.createCDPSession();
+  await centre(pg, k, o.t); await sleep(120);
+  const p = await centre(pg, k, o.t), c = await pg.createCDPSession();
   const t = (type, x) => c.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y: p.y }] });
   await t("touchStart", p.x);
   if (!o.rapide) await sleep(520);
@@ -398,7 +398,7 @@ await S("C9", "Nouveautés : entrée « Colonnes » en tête, aucune pastille po
     await page.setViewport(vp); await page.evaluate(() => window.openWhatsNewModal()); await sleep(900);
     const r = await page.evaluate(() => { const b = document.querySelector(".whats-new-modal-body"), s = b.querySelector(".whats-new-section"), ic = s.querySelector(".whats-new-section-icon"), z = s.getBoundingClientRect(); return { h: s.querySelector("h4").textContent.trim(), p: s.querySelector("p").textContent.replace(/\s+/g, " ").trim(), cls: ic.className, i: ic.querySelector("i").className, gl: getComputedStyle(ic.querySelector("i"), "::before").content, vu: z.height > 40 && s.scrollWidth <= s.clientWidth + 1 }; });
     assert(r.h === "Colonnes : votre tableau, votre ordre" && /purple/.test(r.cls) && /fa-arrows-left-right/.test(r.i) && r.gl !== "none" && r.vu, "entrée : " + JSON.stringify(r));
-    assert(r.p === "Dans Mes cours, maintenez l’intitulé d’une colonne appuyé, puis glissez-le pour la déplacer. La colonne Ressources ne vous sert pas ? Masquez-la dans Paramètres → Colonne Ressources.".replace(/ \?/, " ?"), "texte : " + JSON.stringify(r.p));
+    assert(r.p === "Dans Mes cours et Entraînements, maintenez l’intitulé d’une colonne appuyé, puis glissez-le pour la déplacer. La colonne Ressources ne vous sert pas ? Masquez-la dans Paramètres → Colonne Ressources.".replace(/ \?/, " ?"), "texte : " + JSON.stringify(r.p));
     await shot(page, "nouveaute-" + nom);
     await page.evaluate(() => window.closeWhatsNewModal()); await sleep(500);
   }
@@ -461,6 +461,95 @@ await S("C11", "fluidité : pendant le geste, pas d'image nettement plus longue 
   console.log("      repos " + JSON.stringify(repos) + " · mouvement " + JSON.stringify(mvt) + " · dépôt " + JSON.stringify(pose));
   assert(mvt.med <= repos.med + 17 && mvt.p95 <= repos.p95 + 34, "images plus longues pendant le geste : " + JSON.stringify([repos, mvt]));
   assert(pose.anim.length >= 6 && pose.anim.filter((x) => x > repos.p95 + 34).length <= 1, "images longues pendant le dépôt : " + JSON.stringify(pose.anim));
+});
+
+/* ── 12. Entraînements ─────────────────────────────────────────────────── */
+const TT = "#page-entrainements .items-container > .items-table";
+const DEFT = "type,plateforme,title,matiere,statut,score,actions";
+async function compteTrain(n = 6) {
+  const u = await compteCols({ n: 3 });
+  for (let i = 1; i <= n; i++) await adb.doc(`users/${u.uid}/trainingItems/${7000 + i}`).set({ id: 7000 + i, title: "Colle de cardiologie " + i, type: i % 2 ? "colle" : "qcm", matiere: "s2", plateforme: "edni", statut: "a-faire", score: 10 + i, archivedAt: null, createdAt: new Date(), updatedAt: new Date() });
+  return u;
+}
+async function trains(u, vp = PC) {
+  const r = await ouvrir(browser, u, { vp, semaine: false }); OPEN.push(r.ctx);
+  await aller(r.page, "entrainements");
+  await r.page.waitForSelector("#train-table-body tr td", { timeout: 20000 });
+  await sleep(900);
+  return r;
+}
+const ordreTrain = async (uid) => ((await pref(uid)).trainColOrder || []).join();
+const vueT = (pg) => vue(pg, TT);
+const largeurs = (pg) => pg.evaluate((TT) => Object.fromEntries([...document.querySelector(TT).tHead.rows[0].children].map((c) => [c.dataset.col, Math.round(c.getBoundingClientRect().width)])), TT);
+const titres = (pg) => pg.evaluate(() => [...document.querySelectorAll('#train-table-body tr td[data-col="title"]')].map((c) => c.textContent).join("|"));
+
+await S("C12", "Entraînements, souris : glisser, largeurs qui suivent la colonne, tri, saisie de note, 2e appareil, « Mes cours » inchangé", async () => {
+  const u = await compteTrain(), a = await trains(u), b = await trains(u, IPAD);
+  await a.page.bringToFront();
+  assert((await vueT(a.page)).tete === DEFT && (await vueT(a.page)).ligne === DEFT, "ordre d'origine : " + JSON.stringify(await vueT(a.page)));
+  const l0 = await largeurs(a.page), t0 = await titres(a.page);
+  const ok = await souris(a.page, "score", { k: "title", cote: "g" }, { t: TT, mi: () => shot(a.page, "train-geste") });
+  const att = "type,plateforme,score,title,matiere,statut,actions";
+  const v = await vueT(a.page);
+  assert(ok && v.tete === att && v.ligne === att, "déplacement : " + JSON.stringify([ok, v]));
+  const l1 = await largeurs(a.page);
+  assert(Object.keys(l0).every((k) => Math.abs(l0[k] - l1[k]) <= 1), "largeurs : " + JSON.stringify([l0, l1]));
+  assert(await titres(a.page) === t0 && await decalage(a.page, TT) <= 1 && await restes(a.page, TT) === 0, "tri, alignement ou style résiduel");
+  await shot(a.page, "train-apres");
+  assert(await attendre(async () => await ordreTrain(u.uid) === att, 15000, 200), "non enregistré : " + await ordreTrain(u.uid));
+  assert(await ordreServeur(u.uid) === "", "ordre de « Mes cours » touché");
+  await b.page.bringToFront();
+  assert(await attendre(async () => (await vueT(b.page)).tete === att, 10000, 150), "2e appareil : " + JSON.stringify(await vueT(b.page)));
+  await a.page.bringToFront();
+  /* le clic court trie toujours */
+  const p = await centre(a.page, "title", TT); await a.page.mouse.click(p.x, p.y); await sleep(500);
+  assert(await a.page.evaluate((TT) => document.querySelector(TT + ' th[data-col="title"]').classList.contains("sorted"), TT), "le clic ne trie plus");
+  /* note : saisie en cours, ordre changé sur un autre appareil → la saisie garde le curseur, l'ordre s'applique ensuite */
+  await a.page.click('#train-table-body tr[data-train-id="7001"] .p1-score-badge');
+  await a.page.waitForSelector("#train-table-body .p1-score-input", { timeout: 4000 });
+  await a.page.keyboard.down("Control"); await a.page.keyboard.press("KeyA"); await a.page.keyboard.up("Control");
+  await a.page.keyboard.type("17");
+  const att2 = "actions,type,plateforme,title,matiere,statut,score";
+  await sleep(4200);
+  await adb.doc(`users/${u.uid}/settings/preferences`).set({ trainColOrder: att2.split(",") }, { merge: true });
+  await sleep(2500);
+  const s1 = await a.page.evaluate(() => { const i = document.querySelector("#train-table-body .p1-score-input"); return { la: !!i, curseur: document.activeElement === i, v: i && i.value }; });
+  assert(s1.la && s1.curseur && s1.v === "17" && (await vueT(a.page)).tete === att, "saisie interrompue : " + JSON.stringify([s1, await vueT(a.page)]));
+  await a.page.keyboard.press("Enter");
+  assert(await attendre(async () => (await adb.doc(`users/${u.uid}/trainingItems/7001`).get()).data().score === 17, 15000, 200), "note non enregistrée");
+  assert(await attendre(async () => (await vueT(a.page)).tete === att2 && (await vueT(a.page)).ligne === att2, 10000, 200), "ordre reçu non appliqué : " + JSON.stringify(await vueT(a.page)));
+  assert(await decalage(a.page, TT) <= 1, "décalage après ordre reçu");
+  /* « Mes cours » : ordre d'origine */
+  await aller(a.page, "items"); await sleep(700);
+  assert((await vue(a.page)).tete === DEF, "« Mes cours » : " + JSON.stringify(await vue(a.page)));
+  assert(a.page.__errors.length === 0 && b.page.__errors.length === 0, "erreurs JS : " + a.page.__errors.concat(b.page.__errors).join(" | "));
+});
+
+await S("C13", "Entraînements, redessin pendant le geste : colonne gardée en main ; Échap annule ; 390 px et iPad au doigt", async () => {
+  const u = await compteTrain(), { page } = await trains(u);
+  let tenu = null;
+  await souris(page, "statut", { k: "type", cote: "g" }, { t: TT, mi: async () => {
+    await page.evaluate(() => window.renderTrainTable()); await sleep(250);
+    tenu = await page.evaluate((TT) => ({ voile: !!document.querySelector(".tpx-cols-voile"), plaques: document.querySelectorAll(".tpx-col-plaque").length, prises: document.querySelectorAll(TT + " .tpx-col-prise").length }), TT);
+  } });
+  assert(tenu && tenu.voile && tenu.plaques === 1 && tenu.prises === 7, "pendant le geste : " + JSON.stringify(tenu));
+  const att = "statut,type,plateforme,title,matiere,score,actions";
+  assert((await vueT(page)).tete === att && (await vueT(page)).ligne === att && await restes(page, TT) === 0, "après : " + JSON.stringify(await vueT(page)));
+  await souris(page, "actions", { k: "statut", cote: "g" }, { t: TT, annule: true });
+  assert((await vueT(page)).tete === att && await restes(page, TT) === 0, "Échap : " + JSON.stringify(await vueT(page)));
+  for (const [nom, vp] of [["iPad", IPAD], ["téléphone", TEL]]) {
+    const x = await compteTrain(), r = await trains(x, vp), pg = r.page;
+    const sx = () => pg.evaluate(() => document.querySelector("#page-entrainements .items-container").scrollLeft);
+    await doigt(pg, "type", -130, { rapide: true, t: TT });
+    const large = await pg.evaluate(() => { const c = document.querySelector("#page-entrainements .items-container"); return c.scrollWidth - c.clientWidth; });
+    assert((await vueT(pg)).tete === DEFT && (large <= 40 || await sx() > 20), nom + " glissé rapide : " + JSON.stringify([large, await sx(), await vueT(pg)]));
+    await pg.evaluate(() => { document.querySelector("#page-entrainements .items-container").scrollLeft = 0; }); await sleep(250);
+    const w = (await centre(pg, "plateforme", TT)).w;
+    const leve = await doigt(pg, "type", w, { t: TT, mi: () => shot(pg, "train-geste-" + nom) });
+    const v = await vueT(pg), a2 = "plateforme,type,title,matiere,statut,score,actions";
+    assert(leve && v.tete === a2 && v.ligne === a2 && await decalage(pg, TT) <= 1 && await restes(pg, TT) === 0, nom + " : " + JSON.stringify([leve, v]));
+    assert(pg.__errors.length === 0, "erreurs JS : " + pg.__errors.join(" | "));
+  }
 });
 
 const code = report();

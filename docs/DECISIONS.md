@@ -1860,3 +1860,13 @@ Porté de TypixClin EDN (lecture seule : `Reference-colonnes/`), vue « Mes cour
 - **Colonne Ressources** : carte « Colonne Ressources » des Paramètres ; masquée, la colonne disparaît avec le bouton « Ressources » des filtres (la grille des filtres passe à deux colonnes sous 1300 px). La colonne masquée garde son rang. Les cases cochées, les trois ressources choisies et la liste personnalisable ne sont pas touchées.
 - **« Nouveau créneau »** : clavier ouvert, la liste des numéros est limitée à la place restante (au moins 96 px) et défile seule ; la place est recalculée quand la fenêtre finit de rétrécir. Sous environ 96 px de place (iPad mini avec un clavier très haut), elle garde 96 px et dépasse de quelques pixels.
 - **Nouveautés** : entrée en tête, sans changer de version (aucune pastille).
+
+## Colonnes des « Entraînements » : ordre libre (22 décembre 2026)
+
+Même geste que dans « Mes cours » (même module, deux tableaux). Aucune donnée d’entraînement n’est lue ni écrite autrement.
+
+- **Colonnes** : les sept se déplacent, « Actions » comprise : `type, plateforme, title, matiere, statut, score, actions`. Aucune n’est masquable.
+- **Compte** : `trainColOrder` dans `users/{uid}/settings/preferences`, indépendant de `coursesColOrder` (règles inchangées).
+- **Largeurs** : attachées à la colonne (`data-col`) et non plus à son rang (`nth-child`), pour la suivre quand elle bouge.
+- **Saisie d’une note** : un ordre reçu d’un autre appareil attend la fin de la saisie (déplacer la case ferait perdre le curseur et validerait la note en cours).
+- **Nouveautés** : l’entrée « Colonnes » cite les deux tableaux, sans changer de version.
