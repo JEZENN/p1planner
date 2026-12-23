@@ -1197,3 +1197,12 @@ Vraie page + émulateurs, PC 1366 × 900 et téléphone 390 × 844. Local, rien 
 - [x] `delete-animation` 4 / 4.
 - [ ] `train-score` : 34 / 37. TS12 (rang des entrées des Nouveautés, test pas à jour) et TH5 (en-tête du cahier d’erreurs à 375 px pendant la saisie d’une note : un élément dépasse) échouent à l’identique sur la version précédente. TH10-rm a échoué une fois (« Node is detached »), puis passe sur les deux versions.
 - [ ] À faire sur vrais appareils : le geste dans les Entraînements sur iPad et iPhone.
+
+## Téléphone : fenêtres qui enflent à la prise de focus (passage du 23 décembre 2026)
+
+Cahiers, notes et « Programme de la journée » sur téléphone : à la prise de focus, la fenêtre montait à environ 780 px sur un écran de 375 px avant de revenir (un quart de seconde). La largeur animée partait d’une valeur en pourcentage, recalculée sur le voile élargi. Elle n’est plus animée (position et hauteur le restent). C’est la cause de l’échec TH5 du passage précédent.
+
+- [x] TH5 contrôle la largeur image par image (saisie de la note et du texte) : 780 px avant, OK après.
+- [x] `caret` 11 / 11, `pop-legend-keyboard` 12 / 12, `clavier-ipad` 6 / 6.
+- [ ] `train-score` 35 / 37 : TS12 (test des Nouveautés pas à jour) ; TH8-bis raté une fois, puis OK 3 / 3 avec et sans la correction.
+- [ ] À vérifier sur un vrai iPhone.

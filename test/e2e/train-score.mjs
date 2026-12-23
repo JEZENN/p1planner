@@ -455,7 +455,12 @@ try {
     const geo = () => page.evaluate(() => { const inner = document.getElementById("trainNotesModalInner").getBoundingClientRect(), hr = document.querySelector("#trainNotesModalInner .notes-header-right"), hrr = hr.getBoundingClientRect(); const kids = [...hr.children].filter((e) => e.getBoundingClientRect().width > 0).map((e) => e.getBoundingClientRect()); const hd = hr.parentElement; return { over: hr.scrollWidth > hr.clientWidth + 1, kidsOut: kids.some((k) => k.right > inner.right + 0.5 || k.left < inner.left - 0.5 || k.right > innerWidth + 0.5 || k.left < -0.5), sx: scrollX, headOver: hd.scrollWidth > hd.clientWidth + 1, pageOver: document.documentElement.scrollWidth > innerWidth + 1, rows: Math.round(hd.getBoundingClientRect().height), hrTop: Math.round(hrr.top), right: Math.round(inner.right - Math.max(...kids.map((k) => k.right))) }; });
     const g0 = await geo();
     assert(!g0.over && !g0.kidsOut && !g0.headOver && !g0.pageOver, "bouton : débordement " + JSON.stringify(g0));
-    await page.tap(SB); await page.waitForSelector(HF, { timeout: 5000 });
+    /* largeur maximale de la fenêtre, image par image, pendant une prise de focus */
+    const suivre = () => page.evaluate(() => { const i = document.getElementById("trainNotesModalInner"), t0 = performance.now(); window.__lmax = 0; (function f() { window.__lmax = Math.max(window.__lmax, i.getBoundingClientRect().width); if (performance.now() - t0 < 1200) requestAnimationFrame(f); })(); });
+    const largeurMax = async () => { await sleep(1300); return page.evaluate(() => Math.round(window.__lmax)); };
+    await suivre(); await page.tap(SB); await page.waitForSelector(HF, { timeout: 5000 });
+    const l1 = await largeurMax();
+    assert(l1 <= 376, "la fenêtre enfle à la saisie de la note : " + l1 + " px pour 375");
     const g1 = await geo();
     assert(!g1.over && !g1.kidsOut && !g1.headOver && !g1.pageOver, "champ de saisie : débordement " + JSON.stringify(g1) + " (avant : " + JSON.stringify(g0) + ")");
     const f = await page.evaluate(() => { const i = document.querySelector("#trainNotesModalInner .p1-score-input"); return { im: i.getAttribute("inputmode"), focus: document.activeElement === i, suf: getComputedStyle(document.querySelector("#trainNotesModalInner .p1-score-suffix")).display }; });
@@ -464,6 +469,9 @@ try {
     await page.keyboard.type("13,5"); await page.keyboard.press("Enter");
     const d = await waitDoc(u, 8001, (x) => x.score === 13.5);
     assert(d.score === 13.5 && /s7/.test((await hbtn(page)).cls), "note au doigt : " + d.score);
+    await sleep(900); await suivre(); await page.tap("#trainNotesModalInner .notes-editor-area");
+    const l2 = await largeurMax();
+    assert(l2 <= 376, "la fenêtre enfle à la saisie du texte : " + l2 + " px pour 375");
     await shot(page, "cahier-tel-note");
     await closeCahier(page); await openCahier(page, 8002);
     const g2 = await geo();

@@ -62767,10 +62767,11 @@ body.tcp-kb-pin .planning-day-detail-overlay.active .planning-day-detail-modal,
 body.tcp-kb-pin .pdd-overlay.active .pdd-modal {
     /* Transition douce : à la prise de focus le modal est épinglé sur l'écran
        entier (le clavier n'est pas encore là), puis la zone visible rétrécit —
-       le modal accompagne la montée du clavier au lieu de sauter. */
+       le modal accompagne la montée du clavier au lieu de sauter.
+       La largeur n'est pas animée : sa valeur de départ, en pourcentage, serait
+       recalculée sur le voile élargi et la fenêtre enflerait avant de revenir. */
     transition: top 0.24s cubic-bezier(0.22, 0.61, 0.36, 1),
                 left 0.24s cubic-bezier(0.22, 0.61, 0.36, 1),
-                width 0.24s cubic-bezier(0.22, 0.61, 0.36, 1),
                 height 0.24s cubic-bezier(0.22, 0.61, 0.36, 1);
     position: absolute !important;
     top: calc(var(--tcp-vv-top, 0px) + 420px) !important;
