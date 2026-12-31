@@ -179,10 +179,27 @@ table.data-table tr:hover td{background:var(--surface-2)}
 .fb-stars{color:var(--warning);font-size:.75rem}
 .fb-replies{margin-top:.7rem;padding-top:.7rem;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:.5rem}
 .fb-reply-bubble{background:var(--primary-soft);border-radius:var(--radius-sm);padding:.6rem .85rem;font-size:.82rem}
+.fb-reply-text{white-space:pre-wrap;overflow-wrap:anywhere}
+.fb-card-msg,.fb-card-user{overflow-wrap:anywhere}
 .fb-reply-meta{font-size:.68rem;color:var(--text-dim);margin-top:.3rem}
 .fb-reply-form{display:flex;gap:.5rem;margin-top:.7rem}
 .fb-reply-form textarea{flex:1;background:var(--surface-2);border:1px solid var(--border-strong);border-radius:var(--radius-sm);padding:.55rem .75rem;font-size:.82rem;color:var(--text);resize:vertical;min-height:44px}
 .fb-reply-form textarea:focus{outline:none;border-color:var(--primary)}
+
+/* ─── MESSAGE À UN UTILISATEUR ─── */
+#msg-dialog{margin:auto;padding:0;width:min(480px,calc(100vw - 2rem));max-height:calc(100dvh - 2rem);overflow:auto;background:var(--surface);color:var(--text);border:1px solid var(--border-strong);border-radius:var(--radius-md);box-shadow:0 24px 70px -20px rgba(0,0,0,.6)}
+#msg-dialog::backdrop{background:rgba(0,0,0,.55)}
+.msg-body{padding:1rem 1.25rem 1.25rem;display:flex;flex-direction:column;gap:.75rem}
+.msg-close{width:36px;height:36px;border-radius:var(--radius-sm);color:var(--text-muted)}
+.msg-close:hover{background:var(--surface-hover);color:var(--text)}
+.msg-to-name{font-weight:700;overflow-wrap:anywhere}
+.msg-to-email{font-size:.78rem;color:var(--text-muted);overflow-wrap:anywhere}
+#msg-text{width:100%;min-height:140px;resize:vertical;background:var(--surface-2);border:1px solid var(--border-strong);border-radius:var(--radius-sm);padding:.65rem .8rem;font-size:16px;color:var(--text)}
+#msg-text:focus{outline:none;border-color:var(--primary)}
+.msg-help{font-size:.75rem;color:var(--text-muted)}
+.msg-error{font-size:.8rem;color:var(--danger)}
+.msg-error:empty{display:none}
+.msg-actions{display:flex;justify-content:flex-end;gap:.5rem}
 
 /* Menu mobile : la sidebar devient un tiroir qui glisse par-dessus le
    contenu, ouvert/fermé par un bouton hamburger — sans lui, la sidebar restait
@@ -335,9 +352,9 @@ table.data-table tr:hover td{background:var(--surface-2)}
         <div class="table-container">
           <table class="data-table">
             <thead><tr>
-              <th>Utilisateur</th><th>UID</th><th>Inscription</th><th>Plan</th><th>Statut</th><th>Parrainé par</th>
+              <th>Utilisateur</th><th>UID</th><th>Inscription</th><th>Plan</th><th>Statut</th><th>Parrainé par</th><th aria-label="Actions"></th>
             </tr></thead>
-            <tbody id="users-tbody"><tr><td colspan="6"><div class="empty-state"><div class="spinner"></div></div></td></tr></tbody>
+            <tbody id="users-tbody"><tr><td colspan="7"><div class="empty-state"><div class="spinner"></div></div></td></tr></tbody>
           </table>
         </div>
       </div>
@@ -491,6 +508,26 @@ table.data-table tr:hover td{background:var(--surface-2)}
   </main>
 </div>
 
+<dialog id="msg-dialog" aria-labelledby="msg-title">
+  <div class="card-header">
+    <div class="card-title" id="msg-title"><i class="fas fa-paper-plane" aria-hidden="true"></i> Envoyer un message</div>
+    <button type="button" class="msg-close" id="msg-close" aria-label="Fermer"><i class="fas fa-times" aria-hidden="true"></i></button>
+  </div>
+  <div class="msg-body">
+    <div>
+      <div class="msg-to-name" id="msg-to-name"></div>
+      <div class="msg-to-email" id="msg-to-email"></div>
+    </div>
+    <textarea id="msg-text" maxlength="2000" aria-label="Message" aria-describedby="msg-help" placeholder="Ton message…"></textarea>
+    <p class="msg-help" id="msg-help">Une pastille apparaît sur son compte ; le message est dans « Donnez votre avis », onglet « Messages reçus ». Aucun e-mail n'est envoyé.</p>
+    <p class="msg-error" id="msg-error" role="alert"></p>
+    <div class="msg-actions">
+      <button type="button" class="btn btn-ghost" id="msg-cancel">Annuler</button>
+      <button type="button" class="btn btn-primary" id="msg-send">Envoyer</button>
+    </div>
+  </div>
+</dialog>
+
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
@@ -498,7 +535,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
   getFirestore, doc, getDoc, getDocs, collection, query, orderBy, where,
-  updateDoc, onSnapshot, arrayUnion, connectFirestoreEmulator
+  updateDoc, addDoc, onSnapshot, arrayUnion, connectFirestoreEmulator
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {
   getFunctions, httpsCallable, connectFunctionsEmulator
@@ -549,23 +586,21 @@ function getInitials(name) {
   const parts = name.trim().split(" ");
   return parts.length >= 2 ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase() : name.substring(0, 2).toUpperCase();
 }
-function fmtDate(val) {
-  if (!val) return "—";
-  let d;
+// Les avis viennent des utilisateurs : une date peut être de n'importe quel type.
+function toDateSafe(val) {
+  let d = null;
   if (val && typeof val.toDate === "function") d = val.toDate();
   else if (val && typeof val.seconds === "number") d = new Date(val.seconds * 1000);
-  else d = new Date(val);
-  if (isNaN(d)) return "—";
-  return d.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric" });
+  else if (typeof val === "string" || typeof val === "number") d = new Date(val);
+  return d && !isNaN(d) ? d : null;
+}
+function fmtDate(val) {
+  const d = val ? toDateSafe(val) : null;
+  return d ? d.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric" }) : "—";
 }
 function fmtDateTime(val) {
-  if (!val) return "—";
-  let d;
-  if (val && typeof val.toDate === "function") d = val.toDate();
-  else if (val && typeof val.seconds === "number") d = new Date(val.seconds * 1000);
-  else d = new Date(val);
-  if (isNaN(d)) return "—";
-  return d.toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  const d = val ? toDateSafe(val) : null;
+  return d ? d.toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—";
 }
 function escapeHtml(s) {
   return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -685,7 +720,7 @@ window.addEventListener("resize", () => { if (window.innerWidth > 900) window.__
    voir firestore.rules)
    ═══════════════════════════════════════════════════════════════════ */
 async function loadUsers() {
-  $("users-tbody").innerHTML = '<tr><td colspan="6"><div class="empty-state"><div class="spinner"></div></div></td></tr>';
+  $("users-tbody").innerHTML = '<tr><td colspan="7"><div class="empty-state"><div class="spinner"></div></div></td></tr>';
   $("subs-tbody").innerHTML = '<tr><td colspan="5"><div class="empty-state"><div class="spinner"></div></div></td></tr>';
   try {
     const [usersSnap, entSnap, billSnap, refSnap] = await Promise.all([
@@ -718,7 +753,7 @@ async function loadUsers() {
     renderReferrals();
   } catch (e) {
     console.error("loadUsers:", e);
-    $("users-tbody").innerHTML = `<tr><td colspan="6"><div class="empty-state"><i class="fas fa-triangle-exclamation"></i><p>${escapeHtml(e.message || String(e))}</p></div></td></tr>`;
+    $("users-tbody").innerHTML = `<tr><td colspan="7"><div class="empty-state"><i class="fas fa-triangle-exclamation"></i><p>${escapeHtml(e.message || String(e))}</p></div></td></tr>`;
   }
 }
 window.__loadUsers = loadUsers;
@@ -742,7 +777,7 @@ function renderRecentUsers() {
 function renderUsers() {
   const tbody = $("users-tbody");
   $("users-subtitle").textContent = `${usersView.length} utilisateur(s) affiché(s) sur ${allUsers.length}`;
-  if (!usersView.length) { tbody.innerHTML = '<tr><td colspan="6"><div class="empty-state"><i class="fas fa-user-slash"></i><p>Aucun résultat</p></div></td></tr>'; return; }
+  if (!usersView.length) { tbody.innerHTML = '<tr><td colspan="7"><div class="empty-state"><i class="fas fa-user-slash"></i><p>Aucun résultat</p></div></td></tr>'; return; }
   tbody.innerHTML = usersView.map((u) => {
     const plan = planInfo(u.entitlement);
     const statusLabel = statusInfo(u.entitlement).label;
@@ -756,6 +791,7 @@ function renderUsers() {
       <td><span class="badge ${plan.cls}">${plan.label}</span></td>
       <td>${escapeHtml(statusLabel)}</td>
       <td class="cell-sub">${u.referral ? escapeHtml(u.referral.referrerLabel) + (u.referral.active ? "" : " (inactif)") : "—"}</td>
+      <td><button class="btn btn-ghost btn-sm" type="button" data-message-uid="${escapeHtml(u.uid)}" aria-label="Envoyer un message"><i class="fas fa-paper-plane" aria-hidden="true"></i></button></td>
     </tr>`;
   }).join("");
 }
@@ -897,10 +933,19 @@ window.__sortReferrals = function (key) {
    réponses dans adminReplies[] (voir public/tableur.html, script
    "Mes messages" déjà câblé côté utilisateur pour LIRE ce même champ).
    ═══════════════════════════════════════════════════════════════════ */
+/* Un avis est écrit par son auteur : chaque champ peut avoir n'importe quel
+   type. Rien n'est converti sans vérification (String() échoue sur certains
+   objets). */
+function fbText(v) { return typeof v === "string" ? v : typeof v === "number" ? String(v) : ""; }
+function fbReplies(f) { return Array.isArray(f.adminReplies) ? f.adminReplies.filter((r) => r && typeof r === "object") : []; }
+function fbNote(v) { return Number.isFinite(v) ? Math.min(5, Math.max(0, Math.round(v))) : 0; }
+// Message écrit par l'administrateur sans avis préalable.
+function isDirectMessage(f) { return f.fromAdmin === true; }
+
 function startFeedbacksListener() {
   onSnapshot(query(collection(db, "feedbacks"), orderBy("createdAt", "desc")), (snap) => {
-    allFeedbacks = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-    const pending = allFeedbacks.filter((f) => !(f.adminReplies && f.adminReplies.length)).length;
+    allFeedbacks = snap.docs.map((d) => ({ ...d.data(), id: d.id }));
+    const pending = allFeedbacks.filter((f) => !isDirectMessage(f) && !fbReplies(f).length).length;
     const badge = $("nav-badge-feedbacks");
     if (pending > 0) { badge.style.display = ""; badge.textContent = pending; } else { badge.style.display = "none"; }
     renderDashboardFeedbackSummary(pending);
@@ -915,7 +960,7 @@ function renderDashboardFeedbackSummary(pending) {
   const box = $("dashboard-feedback-summary");
   box.innerHTML = `<div style="padding:.9rem 1.25rem">
     <div class="stat-value" style="font-size:1.6rem">${pending}</div>
-    <div class="stat-sub">feedback(s) sans réponse sur ${allFeedbacks.length} au total</div>
+    <div class="stat-sub">feedback(s) sans réponse sur ${allFeedbacks.filter((f) => !isDirectMessage(f)).length} au total</div>
   </div>`;
 }
 
@@ -923,11 +968,12 @@ window.__filterFeedbacks = function () {
   const q = ($("fb-search").value || "").toLowerCase().trim();
   const statusFilter = $("fb-status-filter").value;
   feedbacksView = allFeedbacks.filter((f) => {
-    const answered = !!(f.adminReplies && f.adminReplies.length);
+    const answered = isDirectMessage(f) || fbReplies(f).length > 0;
     if (statusFilter === "pending" && answered) return false;
     if (statusFilter === "answered" && !answered) return false;
     if (q) {
-      const hay = `${f.message || ""} ${f.userEmail || ""} ${f.type || ""}`.toLowerCase();
+      const sent = isDirectMessage(f) ? fbReplies(f).map((r) => fbText(r.text)).join(" ") : "";
+      const hay = `${fbText(f.message)} ${fbText(f.userEmail)} ${fbText(f.type)} ${sent}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -940,43 +986,120 @@ function renderFeedbacks() {
   const list = $("feedbacks-list");
   if (!feedbacksView.length) { list.innerHTML = '<div class="empty-state"><i class="fas fa-inbox"></i><p>Aucun feedback</p></div>'; return; }
   list.innerHTML = feedbacksView.map((f) => {
-    const stars = f.note ? `<span class="fb-stars">${"★".repeat(f.note)}${"☆".repeat(5 - f.note)}</span>` : "";
-    const replies = (f.adminReplies || []).map((r) => `
+    const note = fbNote(f.note);
+    const type = fbText(f.type);
+    const message = fbText(f.message);
+    const kind = isDirectMessage(f)
+      ? '<span class="badge badge-premium">Message envoyé</span>'
+      : (type ? `<span class="badge badge-free">${escapeHtml(type)}</span>` : "") +
+        (note ? `<span class="fb-stars">${"★".repeat(note)}${"☆".repeat(5 - note)}</span>` : "");
+    const replies = fbReplies(f).map((r) => `
       <div class="fb-reply-bubble">
-        <div>${escapeHtml(r.text)}</div>
+        <div class="fb-reply-text">${escapeHtml(fbText(r.text))}</div>
         <div class="fb-reply-meta"><i class="fas fa-reply"></i> ${fmtDateTime(r.sentAt)}</div>
       </div>`).join("");
     return `<div class="fb-card">
       <div class="fb-card-head">
-        <span class="fb-card-user">${escapeHtml(f.userEmail || f.userId || "—")}</span>
-        ${f.type ? `<span class="badge badge-free">${escapeHtml(f.type)}</span>` : ""}
-        ${stars}
+        <span class="fb-card-user">${escapeHtml(fbText(f.userEmail) || fbText(f.userId) || "—")}</span>
+        ${kind}
         <span class="fb-card-date">${fmtDateTime(f.createdAt)}</span>
       </div>
-      <div class="fb-card-msg">${escapeHtml(f.message || "")}</div>
+      ${isDirectMessage(f) ? "" : `<div class="fb-card-msg">${escapeHtml(message)}</div>`}
       ${replies ? `<div class="fb-replies">${replies}</div>` : ""}
       <div class="fb-reply-form">
-        <textarea id="fb-reply-input-${f.id}" placeholder="Répondre à cet utilisateur…"></textarea>
-        <button class="btn btn-primary btn-sm" onclick="window.__replyFeedback('${f.id}')"><i class="fas fa-paper-plane"></i></button>
+        <textarea placeholder="Répondre à cet utilisateur…" aria-label="Réponse"></textarea>
+        <button class="btn btn-primary btn-sm" type="button" data-id="${escapeHtml(f.id)}" aria-label="Envoyer la réponse"><i class="fas fa-paper-plane"></i></button>
       </div>
     </div>`;
   }).join("");
 }
 
-window.__replyFeedback = async function (feedbackId) {
-  const ta = $("fb-reply-input-" + feedbackId);
+/* Aucune donnée n'est placée dans du code exécutable (onclick) : les boutons
+   portent un attribut data-*, lu par un écouteur délégué. */
+$("feedbacks-list").addEventListener("click", async (e) => {
+  const btn = e.target.closest("button[data-id]");
+  if (!btn) return;
+  const ta = btn.closest(".fb-reply-form").querySelector("textarea");
   const text = (ta.value || "").trim();
   if (!text) return;
   try {
-    await updateDoc(doc(db, "feedbacks", feedbackId), {
+    await updateDoc(doc(db, "feedbacks", btn.dataset.id), {
       adminReplies: arrayUnion({ text, sentAt: new Date().toISOString() })
     });
     ta.value = "";
-  } catch (e) {
-    console.error("replyFeedback:", e);
-    alert("Échec de l'envoi : " + (e.message || e));
+  } catch (err) {
+    console.error("replyFeedback:", err);
+    alert("Échec de l'envoi : " + (err.message || err));
   }
-};
+});
+
+/* ═══════════════════════════════════════════════════════════════════
+   MESSAGE À UN UTILISATEUR — document "feedbacks" créé par
+   l'administrateur (fromAdmin), affiché par le tableur dans
+   « Messages reçus ».
+   ═══════════════════════════════════════════════════════════════════ */
+const msgDialog = $("msg-dialog");
+let msgUser = null;              // destinataire du brouillon en cours
+const msgSending = new Set();    // uid des envois en attente
+let msgPressedOnBackdrop = false;
+
+function syncMessageDialog() {
+  const busy = !!msgUser && msgSending.has(msgUser.uid);
+  $("msg-send").disabled = busy;
+  $("msg-text").readOnly = busy;
+}
+
+function openMessageDialog(uid) {
+  const u = allUsers.find((x) => x.uid === uid);
+  if (!u) return;
+  if (!msgUser || msgUser.uid !== uid) { $("msg-text").value = ""; $("msg-error").textContent = ""; }
+  msgUser = u;
+  $("msg-to-name").textContent = u.displayName || "(sans nom)";
+  $("msg-to-email").textContent = u.email || u.uid;
+  syncMessageDialog();
+  msgDialog.showModal();
+  $("msg-text").focus();
+}
+
+async function sendUserMessage() {
+  const target = msgUser;
+  if (!target || msgSending.has(target.uid)) return;
+  const text = $("msg-text").value.trim();
+  if (!text) { $("msg-error").textContent = "Le message est vide."; $("msg-text").focus(); return; }
+  $("msg-error").textContent = "";
+  msgSending.add(target.uid);
+  syncMessageDialog();
+  try {
+    const now = new Date().toISOString();
+    await addDoc(collection(db, "feedbacks"), {
+      userId: target.uid, userEmail: target.email || "", createdAt: now,
+      fromAdmin: true, adminReplies: [{ text, sentAt: now }]
+    });
+    if (msgUser && msgUser.uid === target.uid) {
+      $("msg-text").value = "";
+      msgDialog.close();
+    }
+  } catch (e) {
+    console.error("sendUserMessage:", e);
+    const message = "Échec de l'envoi : " + (e.message || e);
+    if (msgDialog.open && msgUser && msgUser.uid === target.uid) $("msg-error").textContent = message;
+    else alert(message);
+  } finally {
+    msgSending.delete(target.uid);
+    syncMessageDialog();
+  }
+}
+
+$("users-tbody").addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-message-uid]");
+  if (btn) openMessageDialog(btn.dataset.messageUid);
+});
+$("msg-send").addEventListener("click", sendUserMessage);
+$("msg-cancel").addEventListener("click", () => msgDialog.close());
+$("msg-close").addEventListener("click", () => msgDialog.close());
+// Clic à côté : l'appui et le relâchement doivent tous deux viser le fond.
+msgDialog.addEventListener("pointerdown", (e) => { msgPressedOnBackdrop = e.target === msgDialog; });
+msgDialog.addEventListener("click", (e) => { if (e.target === msgDialog && msgPressedOnBackdrop) msgDialog.close(); });
 
 /* Réutilise `allUsers` déjà chargé par loadUsers() ci-dessus — aucune lecture supplémentaire pour la recherche d'utilisateur. ═══════════════════════════════════════════════════════════════════ */
 let _backupsSelectedUid = null;
@@ -999,11 +1122,20 @@ window.__backupsFilterUsers = function () {
   ).slice(0, 20);
   if (!matches.length) { box.innerHTML = '<div class="empty-state">Aucun utilisateur trouvé.</div>'; return; }
   box.innerHTML = matches.map((u) => `
-    <div class="table-row-clickable" style="padding:.6rem .9rem;border-bottom:1px solid var(--border);cursor:pointer;display:flex;justify-content:space-between;" onclick="window.__backupsSelectUser('${_backupsEsc(u.uid)}')">
+    <div class="table-row-clickable" style="padding:.6rem .9rem;border-bottom:1px solid var(--border);cursor:pointer;display:flex;justify-content:space-between;" data-uid="${_backupsEsc(u.uid)}">
       <span>${_backupsEsc(u.displayName || "(sans nom)")} — ${_backupsEsc(u.email || "")}</span>
       <span style="color:var(--text-muted);font-size:.78rem;">${_backupsEsc(u.uid)}</span>
     </div>`).join("");
 };
+
+$("backups-user-results").addEventListener("click", (e) => {
+  const row = e.target.closest("[data-uid]");
+  if (row) window.__backupsSelectUser(row.dataset.uid);
+});
+$("backups-list-tbody").addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-backup-id]");
+  if (btn) window.__backupsOpenRestore(btn.dataset.backupId, btn.dataset.date);
+});
 
 window.__backupsSelectUser = function (uid) {
   const u = (allUsers || []).find((x) => x.uid === uid);
@@ -1042,7 +1174,7 @@ window.__backupsLoadList = async function () {
         <td>${_backupsEsc(_backupsTypeLabel[b.createdBy] || b.createdBy || "—")}${b.label ? ' <span style="color:var(--text-muted);font-size:.78rem;">(' + _backupsEsc(b.label) + ")</span>" : ""}</td>
         <td>${_backupsEsc(b.docCount != null ? b.docCount : "—")}</td>
         <td>${_backupsEsc(b.format || "v1")}${b.partCount ? " · " + _backupsEsc(b.partCount) + " partie(s)" : ""}</td>
-        <td><button class="btn btn-ghost btn-sm" type="button" onclick="window.__backupsOpenRestore('${_backupsEsc(d.id)}', '${_backupsEsc(dateLabel)}')"><i class="fas fa-clock-rotate-left"></i> Restaurer</button></td>
+        <td><button class="btn btn-ghost btn-sm" type="button" data-backup-id="${_backupsEsc(d.id)}" data-date="${_backupsEsc(dateLabel)}"><i class="fas fa-clock-rotate-left"></i> Restaurer</button></td>
       </tr>`;
     }).join("");
   } catch (e) {

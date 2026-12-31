@@ -34,10 +34,11 @@ const require = createRequire(import.meta.url);
 //    parrainage n'utilisent que subscriptions.retrieve/update) ──────────
 const stripePath = require.resolve("stripe", { paths: [FUNCTIONS_DIR] });
 const RealStripe = require(stripePath);   // signature de webhook : vraie vérification
-export const S = { subs: {}, updated: [], retrieved: [], failRetrieve: null, sessions: {}, created: [], customers: 0, failList: false };
+export const S = { subs: {}, updated: [], retrieved: [], failRetrieve: null, sessions: {}, created: [], customers: 0, failList: false, expired: [], failExpire: null, failSession: null, beforeExpire: null };
 export function resetStripe() {
   S.subs = {}; S.updated = []; S.retrieved = []; S.failRetrieve = null;
   S.sessions = {}; S.created = []; S.customers = 0; S.failList = false;
+  S.expired = []; S.failExpire = null; S.failSession = null; S.beforeExpire = null;
 }
 function stripeErr(msg, code, status) {
   return Object.assign(new Error(msg), { type: "StripeInvalidRequestError", code, statusCode: status });
@@ -53,13 +54,25 @@ class FakeStripe {
       sessions: {
         create: async (params) => {
           const id = "cs_AUDIT_" + (S.created.length + 1);
-          const sess = { id, url: "https://checkout.stripe.test/" + id, status: "open", mode: params.mode,
+          const lignes = params.line_items || [];
+          const total = lignes.every((l) => l.price_data) ? lignes.reduce((n, l) => n + l.price_data.unit_amount * l.quantity, 0) : null;
+          const sess = { id, url: "https://checkout.stripe.test/" + id, status: "open", mode: params.mode, amount_total: total,
             expires_at: Math.floor(Date.now() / 1000) + 24 * 3600, metadata: params.metadata || {}, params };
           S.created.push(sess); S.sessions[id] = sess;
           return JSON.parse(JSON.stringify(sess));
         },
         retrieve: async (id) => {
+          if (S.failSession) throw S.failSession;
           if (!S.sessions[id]) throw stripeErr("No such checkout session: " + id, "resource_missing", 404);
+          return JSON.parse(JSON.stringify(S.sessions[id]));
+        },
+        // Comme Stripe : seule une session 'open' peut être annulée.
+        expire: async (id) => {
+          if (S.beforeExpire) S.beforeExpire(id);
+          if (S.failExpire) throw S.failExpire;
+          if (!S.sessions[id]) throw stripeErr("No such checkout session: " + id, "resource_missing", 404);
+          if (S.sessions[id].status !== "open") throw stripeErr("Only Checkout Sessions with a status in [\"open\"] can be expired.", null, 400);
+          S.sessions[id].status = "expired"; S.expired.push(id);
           return JSON.parse(JSON.stringify(S.sessions[id]));
         }
       }

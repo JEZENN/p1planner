@@ -678,6 +678,31 @@ async function claimStaleLockForCreating(uid, planType, expectedStaleSessionId) 
   });
 }
 
+// true uniquement si Stripe confirme que la session n'est plus payable.
+async function expireOpenCheckoutSession(stripe, sessionId) {
+  try {
+    const session = await stripe.checkout.sessions.expire(sessionId);
+    return session.status === "expired";
+  } catch (e) {
+    console.warn(`Annulation de la session ${sessionId} refusée :`, e.message);
+    try {
+      return (await stripe.checkout.sessions.retrieve(sessionId)).status === "expired";
+    } catch (e2) {
+      return false;
+    }
+  }
+}
+
+// Même formule et, pour le paiement unique, même durée et même montant que
+// ceux enregistrés par Stripe sur la session ouverte.
+function isSamePurchase(liveSession, existingPlanType, planType, params) {
+  if (existingPlanType !== planType) return false;
+  if (planType !== "onetime") return true;
+  const months = liveSession.metadata && liveSession.metadata.months;
+  const amount = params.line_items.reduce((sum, item) => sum + item.price_data.unit_amount * item.quantity, 0);
+  return !!months && months === params.metadata.months && liveSession.amount_total === amount;
+}
+
 async function createOrReuseCheckoutSession(stripe, uid, planType, buildParams) {
   const decision = await decideBillingLock(uid, planType);
 
@@ -687,14 +712,24 @@ async function createOrReuseCheckoutSession(stripe, uid, planType, buildParams) 
 
   if (decision.action === "check_existing") {
     let liveSession = null;
-    try { liveSession = await stripe.checkout.sessions.retrieve(decision.existingSessionId); }
-    catch (e) { liveSession = null; }
+    try {
+      liveSession = await stripe.checkout.sessions.retrieve(decision.existingSessionId);
+    } catch (e) {
+      // Une session inconnue de Stripe ne peut pas être payée. Toute autre
+      // erreur laisse son état indéterminé : rien n'est créé.
+      if (e.code !== "resource_missing") {
+        throw new HttpsError("already-exists", "Une opération de paiement est déjà en cours pour ce compte. Patiente quelques instants puis réessaie.");
+      }
+    }
 
     if (liveSession && liveSession.status === "open") {
-      if (decision.existingPlanType === planType) {
+      if (isSamePurchase(liveSession, decision.existingPlanType, planType, buildParams())) {
         return { url: liveSession.url, id: liveSession.id, reused: true };
       }
-      throw new HttpsError("already-exists", "Tu as déjà un paiement en cours pour une autre formule. Termine-le ou attends son expiration avant d'en choisir une autre.");
+      // Jamais deux sessions payables : l'ancienne est annulée avant tout.
+      if (!(await expireOpenCheckoutSession(stripe, liveSession.id))) {
+        throw new HttpsError("already-exists", "Un paiement est en cours de traitement pour une autre formule. Patiente quelques instants puis réessaie.");
+      }
     }
 
     const claimed = await claimStaleLockForCreating(uid, planType, decision.existingSessionId);

@@ -49,7 +49,9 @@ service cloud.firestore {
     // Admin — lecture seule au sens Rules : isAdmin ne vit que sur
     // users/{uid} (allow write: if false, jamais posé par le client — voir
     // ce match plus bas), posé manuellement depuis la Console Firebase.
-    // N'accorde JAMAIS d'écriture élargie ici : les actions admin qui
+    // N'accorde JAMAIS d'écriture sur les données de travail d'un autre
+    // utilisateur (la seule écriture admin vit dans feedbacks/ : réponses et
+    // messages directs) : les actions admin qui
     // touchent aux données d'un autre utilisateur (ex. restauration de
     // sauvegarde) passent par une Cloud Function (Admin SDK, qui
     // re-vérifie isAdmin côté serveur et contourne ces Rules), jamais par
@@ -393,11 +395,28 @@ service cloud.firestore {
       // isAdminUser() ajouté pour admin.html (onglet Feedbacks) : l'admin
       // lit l'ENSEMBLE des feedbacks, pas seulement les siens.
       allow read: if (isSignedIn() && isVerified() && resource.data.userId == request.auth.uid) || isAdminUser();
+      // Avis : uniquement les champs envoyés par le tableur, pour qu'aucune
+      // fausse réponse (adminReplies) ni faux message (fromAdmin) ne puisse
+      // être fabriqué à la création.
       allow create: if isSignedIn() && isVerified() &&
+        request.resource.data.keys().hasOnly(
+          ['type', 'note', 'message', 'page', 'userId', 'userEmail', 'createdAt', 'appVersion']) &&
         request.resource.data.userId == request.auth.uid &&
         request.resource.data.message is string &&
         request.resource.data.message.size() > 0 &&
-        request.resource.data.message.size() <= 2000;
+        request.resource.data.message.size() <= 2000 &&
+        (!('note' in request.resource.data) ||
+          (request.resource.data.note is number &&
+           request.resource.data.note >= 0 && request.resource.data.note <= 5));
+      // Message direct de l'administrateur à un utilisateur, sans avis préalable.
+      allow create: if isAdminUser() &&
+        request.resource.data.keys().hasOnly(
+          ['userId', 'userEmail', 'createdAt', 'fromAdmin', 'adminReplies']) &&
+        request.resource.data.fromAdmin == true &&
+        request.resource.data.userId is string &&
+        request.resource.data.userId.size() > 0 &&
+        request.resource.data.adminReplies is list &&
+        request.resource.data.adminReplies.size() == 1;
       // Réponse admin : UNIQUEMENT adminReplies peut changer (jamais
       // message/userId/createdAt d'origine, jamais par l'auteur lui-même —
       // hasOnly() rejette toute tentative de modifier un autre champ).

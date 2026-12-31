@@ -1870,3 +1870,19 @@ Même geste que dans « Mes cours » (même module, deux tableaux). Aucune donn�
 - **Largeurs** : attachées à la colonne (`data-col`) et non plus à son rang (`nth-child`), pour la suivre quand elle bouge.
 - **Saisie d’une note** : un ordre reçu d’un autre appareil attend la fin de la saisie (déplacer la case ferait perdre le curseur et validerait la note en cours).
 - **Nouveautés** : l’entrée « Colonnes » cite les deux tableaux, sans changer de version.
+
+## Changement de formule, avis protégés, message direct (31 décembre 2026)
+
+Source : TypixClin `Reference-securite-paiement-messages` (lecture seule), adaptée à P1. La protection des fiches `users` et `friendsLookup` ne sont pas portées : `users/{uid}` n'est déjà lisible que par son propriétaire et l'admin, et P1 n'a pas d'amis.
+
+### Paiement : changer de formule ou de durée
+- Une page de paiement abandonnée reste ouverte 24 h chez Stripe. `createOrReuseCheckoutSession` la réutilise uniquement pour le **même achat** : même `planType` et, pour le paiement unique, `metadata.months` et `amount_total` de la session identiques à ceux recalculés par le serveur (information absente = achat différent).
+- Sinon l'ancienne session est annulée (`checkout.sessions.expire`) avant toute création. **Jamais deux sessions payables** : sans confirmation de Stripe (annulation refusée et session non `expired`), rien n'est créé et le verrou reste.
+- Au-delà de la référence : si la **relecture** de la session échoue pour une autre raison que `resource_missing` (panne Stripe), on bloque aussi au lieu de créer une seconde page.
+- `decideBillingLock`, `findResumableMonthlyPayment`, `hasBlockingStripeSubscription`, `checkPurchaseConflict` et le webhook sont inchangés.
+
+### Avis et messages (`feedbacks`)
+- Création par un utilisateur limitée aux champs écrits par le tableur (`type, note, message, page, userId, userEmail, createdAt, appVersion`), `note` numérique entre 0 et 5. Lecture seule : envoi toujours possible.
+- Création par l'admin (`isAdminUser()`) d'un **message direct** : `{ userId, userEmail, createdAt, fromAdmin: true, adminReplies: [{ text, sentAt }] }`, dates en chaînes ISO. Mise à jour toujours limitée à `adminReplies`, suppression interdite. C'est la seule écriture admin vers un autre compte ; elle ne touche à aucune donnée de travail.
+- Page admin : aucun champ d'un avis n'est supposé bien typé ; aucune donnée dans un `onclick` (boutons `data-*` + écouteur délégué, sauvegardes comprises) ; l'identifiant du document prime sur un champ `id` glissé dans l'avis. Les messages directs sont étiquetés « Message envoyé » et ne comptent pas comme « à traiter ».
+- Tableur : « Message de P1Planner » pour un message direct, textes échappés, retours à la ligne conservés. Au passage, texte des réponses rendu lisible en thème sombre (il était gris foncé sur fond foncé).

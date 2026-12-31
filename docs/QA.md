@@ -1206,3 +1206,15 @@ Cahiers, notes et « Programme de la journée » sur téléphone : à la prise d
 - [x] `caret` 11 / 11, `pop-legend-keyboard` 12 / 12, `clavier-ipad` 6 / 6.
 - [ ] `train-score` 35 / 37 : TS12 (test des Nouveautés pas à jour) ; TH8-bis raté une fois, puis OK 3 / 3 avec et sans la correction.
 - [ ] À vérifier sur un vrai iPhone.
+
+## Changement de formule, avis protégés, message direct (passage du 31 décembre 2026)
+
+Émulateurs Auth / Firestore (projet de test), faux Stripe, Chrome sans interface. Toucher **émulé**.
+
+- [x] `test/payment-plan-change.test.mjs` 10 / 10 (8 des 10 échouaient sur l'ancien code : 12 mois choisis puis 6 mois rouvrait la page à 12 mois).
+- [x] Règles Firestore 64 / 64.
+- [x] `test/e2e/admin-messages.mjs` 8 / 8 (page admin, envoi, réception sur ordinateur et téléphone).
+- [ ] Tous les tests `test/*.test.mjs` : 253 réussis, 5 échecs : 3 `bootstrap` (émulateur Functions absent), 1 test de concurrence du parrainage instable, 1 `referral-audit` F1 qui dépend de la date (un 31 décembre, « 3 mois » finit fin février, soit moins des 60 jours attendus). F1 échoue à l'identique avec l'ancien code.
+- [ ] Les 78 suites navigateur, avec relance des ratés ou interrompues. Restent : `semaine-ecrans` WE13a-tel et WE13d, `planning-liste` PL14, `skel-flash` SF-connecté-390, `train-score` TS12, `work-sessions` T1 clair et sombre — échouent à l'identique avec les pages en ligne avant ce passage. `work-ui` N1 (ordre des Nouveautés : entrée « Colonnes » ajoutée en tête, test pas à jour) vient d'un passage précédent ; la relance de comparaison s'est interrompue avant ce scénario.
+- [ ] Aucun paiement réel ni vrai appareil essayé.
+- [ ] Déjà présent, non corrigé : le formulaire d'avis du tableur dit le message « optionnel », mais les règles exigent 1 à 2 000 caractères ; un message vide est refusé.

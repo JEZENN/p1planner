@@ -17,7 +17,7 @@ import {
   assertFails
 } from "@firebase/rules-unit-testing";
 import {
-  doc, getDoc, setDoc, updateDoc, deleteDoc, collection, runTransaction, serverTimestamp
+  doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, collection, query, where, runTransaction, serverTimestamp
 } from "firebase/firestore";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -488,6 +488,80 @@ describe("Feedback utilisateur", () => {
     await seedUser(USER_A, { writeAccessUntil: future() });
     const db = ctxFor(USER_A, { verified: false }).firestore();
     await assertFails(setDoc(doc(db, "feedbacks", "f6"), { userId: USER_A, message: "Test", createdAt: new Date() }));
+  });
+
+  // Exactement les champs écrits par submitFeedback (tableur.html).
+  const avis = (extra = {}) => ({
+    type: "bug", note: 4, message: "Un souci.", page: "Planning", userId: USER_A,
+    userEmail: USER_A + "@example.com", createdAt: new Date().toISOString(), appVersion: "P1Planner", ...extra
+  });
+  const messageDirect = (userId = USER_A, extra = {}) => {
+    const now = new Date().toISOString();
+    return { userId, userEmail: userId + "@example.com", createdAt: now, fromAdmin: true, adminReplies: [{ text: "Bonjour", sentAt: now }], ...extra };
+  };
+  async function seedAdmin() {
+    await seedUser("admin_uid", { writeAccessUntil: past() });
+    await testEnv.withSecurityRulesDisabled((ctx) => updateDoc(doc(ctx.firestore(), "users", "admin_uid"), { isAdmin: true }));
+    return ctxFor("admin_uid").firestore();
+  }
+
+  it("avis complet du tableur, même en lecture seule → ALLOW", async () => {
+    await seedUser(USER_A, { writeAccessUntil: past() });
+    const db = ctxFor(USER_A).firestore();
+    await assertSucceeds(setDoc(doc(db, "feedbacks", "a1"), avis()));
+    await assertSucceeds(setDoc(doc(db, "feedbacks", "a2"), avis({ note: 0, type: "", page: "" })));
+    await assertSucceeds(setDoc(doc(db, "feedbacks", "a3"), avis({ note: 5 })));
+  });
+
+  it("avis avec adminReplies, fromAdmin, champ inconnu ou note hors bornes → DENY", async () => {
+    await seedUser(USER_A, { writeAccessUntil: future() });
+    const db = ctxFor(USER_A).firestore();
+    const refuses = [
+      { adminReplies: [{ text: "Fausse réponse", sentAt: new Date().toISOString() }] },
+      { fromAdmin: true }, { id: "autre" }, { note: 9 }, { note: -1 }, { note: "5" }, { note: null }
+    ];
+    for (let i = 0; i < refuses.length; i++) {
+      await assertFails(setDoc(doc(db, "feedbacks", "r" + i), avis(refuses[i])));
+    }
+  });
+
+  it("message direct : admin → ALLOW, réponse ensuite → ALLOW, suppression → DENY", async () => {
+    await seedUser(USER_A, { writeAccessUntil: past() });
+    const db = await seedAdmin();
+    await assertSucceeds(setDoc(doc(db, "feedbacks", "m1"), messageDirect()));
+    await assertSucceeds(updateDoc(doc(db, "feedbacks", "m1"), { adminReplies: [{ text: "Suite", sentAt: new Date().toISOString() }] }));
+    await assertFails(updateDoc(doc(db, "feedbacks", "m1"), { userId: USER_B }));
+    await assertFails(deleteDoc(doc(db, "feedbacks", "m1")));
+  });
+
+  it("message direct mal formé, même par l'admin → DENY", async () => {
+    const db = await seedAdmin();
+    const refuses = [
+      { fromAdmin: false }, { userId: "" }, { userId: 12 }, { message: "en plus" }, { adminReplies: [] },
+      { adminReplies: "texte" }, { adminReplies: [{ text: "a" }, { text: "b" }] }
+    ];
+    for (let i = 0; i < refuses.length; i++) {
+      await assertFails(setDoc(doc(db, "feedbacks", "x" + i), messageDirect(USER_A, refuses[i])));
+    }
+  });
+
+  it("message direct par un compte ordinaire, y compris vers lui-même, ou un visiteur → DENY", async () => {
+    await seedUser(USER_A, { writeAccessUntil: future() });
+    const db = ctxFor(USER_A).firestore();
+    await assertFails(setDoc(doc(db, "feedbacks", "y1"), messageDirect(USER_A)));
+    await assertFails(setDoc(doc(db, "feedbacks", "y2"), messageDirect(USER_B)));
+    await assertFails(setDoc(doc(ctxFor(null).firestore(), "feedbacks", "y3"), messageDirect(USER_A)));
+  });
+
+  it("message direct lisible par son destinataire (et l'admin) seulement", async () => {
+    await seedUser(USER_A, { writeAccessUntil: past() });
+    await seedUser(USER_B, { writeAccessUntil: future() });
+    const admin = await seedAdmin();
+    await setDoc(doc(admin, "feedbacks", "m2"), messageDirect(USER_A));
+    await assertSucceeds(getDoc(doc(ctxFor(USER_A).firestore(), "feedbacks", "m2")));
+    await assertSucceeds(getDocs(query(collection(ctxFor(USER_A).firestore(), "feedbacks"), where("userId", "==", USER_A))));
+    await assertFails(getDoc(doc(ctxFor(USER_B).firestore(), "feedbacks", "m2")));
+    await assertFails(getDoc(doc(ctxFor(null).firestore(), "feedbacks", "m2")));
   });
 });
 

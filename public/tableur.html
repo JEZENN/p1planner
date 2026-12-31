@@ -2194,7 +2194,9 @@ html.p1-skel .logo-crown { display: none !important; }   /* pas devant le squele
     font-size: 0.88rem; color: var(--gray-800); line-height: 1.55;
     display: flex; flex-direction: column; gap: 0.25rem;
 }
-[data-theme="dark"] .fb-reply-msg { color: var(--gray-300); background: rgba(59,130,246,0.06); }
+[data-theme="dark"] .fb-reply-msg { background: rgba(59,130,246,0.06); }
+.fb-reply-text { white-space: pre-line; overflow-wrap: anywhere; }
+.fb-reply-feedback-quote { overflow-wrap: anywhere; }
 .fb-reply-msg-meta {
     font-size: 0.7rem; color: var(--gray-400); margin-top: 0.15rem;
     display: flex; align-items: center; gap: 0.3rem;
@@ -47838,16 +47840,23 @@ function _fmtDateTime(iso) {
 }
 
 // ── Rendu des messages ───────────────────────────────────────────────────────
+// Tout texte venu de la base est échappé avant d'entrer dans innerHTML.
+function _esc(v) {
+    if (typeof v !== 'string' && typeof v !== 'number') return '';
+    return String(v).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+}
 function _renderMessages(feedbacks) {
     const list = document.getElementById('feedback-messages-list');
     if (!list) return;
     const allReplies = [];
     for (const fb of feedbacks) {
-        for (const r of (fb.adminReplies || [])) {
+        for (const r of (Array.isArray(fb.adminReplies) ? fb.adminReplies : [])) {
+            if (!r) continue;
             allReplies.push({
                 text: r.text || r.message || '', sentAt: r.sentAt || '',
                 fbDate: fb.createdAt || '', fbType: fb.type || '',
-                fbNote: fb.note || 0, fbMessage: fb.message || ''
+                fbNote: Number.isFinite(fb.note) ? Math.min(5, Math.max(0, Math.round(fb.note))) : 0,
+                fbMessage: fb.message || '', direct: fb.fromAdmin === true
             });
         }
     }
@@ -47858,18 +47867,30 @@ function _renderMessages(feedbacks) {
     allReplies.sort((a, b) => new Date(a.sentAt || 0) - new Date(b.sentAt || 0));
     let html = '';
     for (const r of allReplies) {
-        const rDate = _fmtDateTime(r.sentAt);
-        const fbDate = _fmtDate(r.fbDate);
-        const typeLabel = r.fbType ? `<span style="text-transform:capitalize;background:rgba(59,130,246,0.1);color:#2563eb;padding:0.1rem 0.4rem;border-radius:0.3rem;font-size:0.65rem;font-weight:700;">${r.fbType}</span>` : '';
+        const rDate = _esc(_fmtDateTime(r.sentAt));
+        const body = `<span class="fb-reply-text">${_esc(r.text)}</span>
+                ${rDate ? `<span class="fb-reply-msg-meta"><i class="fas fa-clock"></i> ${rDate}</span>` : ''}`;
+        if (r.direct) {
+            html += `<div class="fb-reply-card">
+            <div class="fb-reply-msg">
+                <div class="fb-reply-from"><i class="fas fa-envelope"></i> Message de P1Planner</div>
+                ${body}
+            </div>
+        </div>`;
+            continue;
+        }
+        const fbDate = _esc(_fmtDate(r.fbDate));
+        const fbType = _esc(r.fbType);
+        const fbMessage = _esc(r.fbMessage);
+        const typeLabel = fbType ? `<span style="text-transform:capitalize;background:rgba(59,130,246,0.1);color:#2563eb;padding:0.1rem 0.4rem;border-radius:0.3rem;font-size:0.65rem;font-weight:700;">${fbType}</span>` : '';
         const starsHtml = r.fbNote ? `<span style="color:#f59e0b;font-size:0.7rem;">${'★'.repeat(r.fbNote)}${'☆'.repeat(5-r.fbNote)}</span>` : '';
         html += `<div class="fb-reply-card">
             <div class="fb-reply-feedback-date"><i class="fas fa-calendar-alt"></i> En réponse à votre feedback du ${fbDate} ${typeLabel} ${starsHtml}</div>
-            ${r.fbMessage ? `<div class="fb-reply-feedback-quote">"${r.fbMessage}"</div>` : ''}
+            ${fbMessage ? `<div class="fb-reply-feedback-quote">"${fbMessage}"</div>` : ''}
             <div class="fb-reply-separator"></div>
             <div class="fb-reply-msg">
                 <div class="fb-reply-from"><i class="fas fa-reply"></i> Réponse</div>
-                <span>${r.text}</span>
-                ${rDate ? `<span class="fb-reply-msg-meta"><i class="fas fa-clock"></i> ${rDate}</span>` : ''}
+                ${body}
             </div>
         </div>`;
     }
