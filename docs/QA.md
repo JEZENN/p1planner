@@ -1219,7 +1219,7 @@ Cahiers, notes et « Programme de la journée » sur téléphone : à la prise d
 - [ ] Aucun paiement réel ni vrai appareil essayé.
 - [ ] Déjà présent, non corrigé : le formulaire d'avis du tableur dit le message « optionnel », mais les règles exigent 1 à 2 000 caractères ; un message vide est refusé.
 
-## Squelette en fondu, champ d'ami (passage du 31 décembre 2026) — local, rien commité ni déployé
+## Squelette en fondu, champ d’ami (passage du 31 décembre 2026)
 
 Émulateurs, Chrome sans interface. Toucher et tailles de téléphone **émulés**.
 
@@ -1227,3 +1227,5 @@ Cahiers, notes et « Programme de la journée » sur téléphone : à la prise d
 - [x] `skeleton` 23 / 23 (sa sonde ne mesure « pendant le squelette » que tant que la classe `p1-skel` est posée), `skel-barre` 3 / 3, `skel-deconnecte` 11 / 11, `editeur-chargement` 15 / 15, `greet-logo` 36 / 36, `top-greeting` 22 / 22, `logo-couronne`, `header-slide`, `smoke` ; avant la retouche de la salutation : `tableau-de-bord`, `scrollbar-lock-visual`, `menus-pastille`, `todo-pin`, `theme-font-empty`.
 - [ ] `skel-flash` 4 / 5 au dernier passage (5 / 5 au précédent) : SF-connecté-390, fenêtre To-Do préchauffée presque invisible, échec intermittent présent aussi sur les pages en ligne.
 - [ ] À voir sur un vrai iPhone / iPad : fluidité du fondu.
+
+**Mise en ligne** des deux passages du 31 décembre 2026 : `5555caf` (`createCheckoutSession`, Hosting, règles Firestore) le 31 décembre 2026, puis `13be14b` (Hosting) le 1er janvier 2027 ; `tableur.html` et `admin.html` servis identiques au dépôt. Paiement réel et vrais appareils toujours à essayer.
