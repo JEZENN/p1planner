@@ -22,14 +22,17 @@ const PROBE = () => {
     const S = window.__sk, l = document.getElementById("loader");
     if (l) { const cs = getComputedStyle(l); if (cs.display !== "none" && cs.visibility !== "hidden" && parseFloat(cs.opacity) > 0.05) S.loaderSeen = true; }
     const sk = document.getElementById("p1-skel");
-    if (sk && getComputedStyle(sk).display !== "none") {
+    /* « pendant le squelette » = tant que la classe p1-skel est posée ; ensuite la page est en place et le squelette
+       s'efface par-dessus (ce passage est mesuré par skel-fondu.mjs) */
+    const attente = !!document.documentElement && document.documentElement.classList.contains("p1-skel");
+    if (attente && sk && getComputedStyle(sk).display !== "none") {
       S.skelSeen = true;
       if (S.firstSkelAt == null) { S.firstSkelAt = Math.round(performance.now() - S.t0); const h = document.querySelector(".header"); S.headerAtFirst = h ? Math.round(h.getBoundingClientRect().height) : 0; }
       const card = sk.querySelector(".p1-sk-card") || sk; const r = card.getBoundingClientRect();
       const e = document.elementFromPoint(Math.min(innerWidth - 2, Math.max(2, r.left + r.width / 2)), Math.min(innerHeight - 2, Math.max(2, r.top + Math.min(r.height / 2, 60))));
       S.hitChecks++; if (!(e && e.closest("#p1-skel, .img-lightbox-scroll"))) { S.hitOk = false; S.hitBad = S.hitBad || ((e && (e.id || e.className)) + " @" + Math.round(r.left + r.width / 2) + "," + Math.round(r.top) + " t=" + Math.round(performance.now() - S.t0)); }
       const m = document.getElementById("main-content"); if (m && getComputedStyle(m).display !== "none") S.mainWhileSkel = true;
-    } else if (S.skelSeen && S.skelGone == null) S.skelGone = Math.round(performance.now() - S.t0);
+    } else if (S.skelSeen && !sk && S.skelGone == null) S.skelGone = Math.round(performance.now() - S.t0);
     const p = document.getElementById("presentation-section"); if (p && S.presVisibleAt == null && getComputedStyle(p).display !== "none" && p.getBoundingClientRect().height > 50) S.presVisibleAt = Math.round(performance.now() - S.t0);
     requestAnimationFrame(tick);
   })();

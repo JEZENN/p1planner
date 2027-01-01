@@ -1286,6 +1286,7 @@ html.p1-skel .logo-crown { display: none !important; }   /* pas devant le squele
     text-align: center; max-width: 130px;
 }
 .friends-add-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(139,92,246,0.12); background: var(--white); }
+.friends-add-input:focus::placeholder { color: transparent !important; }   /* !important : le thème pastel force la couleur de tous les exemples */
 [data-theme="dark"] .friends-add-input { background: #0f172a; color: #f1f5f9; border-color: #334155; }
 
 .friends-add-btn {
@@ -16924,9 +16925,12 @@ html.p1-parsing body > *:not(#header):not(#p1-skel):not(#p1-skel-pres):not(#pres
 html.p1-skel .tpx-trial-fab, html.p1-skel .tpx-premium-fab { display: none !important; }   /* boutons flottants Premium / essai : affichés avec la page, pas devant le squelette (en bas à gauche) */
 html.p1-skel #loader, html.p1-noloader #loader { display: none !important; }   /* p1-noloader : jamais retirée (l'ancien écran ne réapparaît pas à la fin du squelette) */
 html.p1-skel #main-content, html.p1-skel #presentation-section { display: none !important; }
-html.p1-skel #p1-skel { display: block; padding: var(--p1-main-pt) 1.5rem 1.5rem; transition: opacity 0.2s ease; }
-html.p1-skel.p1-skel-out #p1-skel { opacity: 0; }
-html.p1-skel-in #main-content { animation: p1SkelIn 0.35s ease both; }
+html.p1-skel #p1-skel { display: block; padding: var(--p1-main-pt) 1.5rem 1.5rem; }
+/* fin du chargement : la vraie page est en place sous le squelette ; chaque bloc du squelette s'efface pendant que le vrai bloc apparaît (liste VRAIS de #p1-skel-js, à garder identique) */
+html.p1-skel-cale :is(.app-nav, .edn-jrev-btn, #global-todo-btn, .app-page.active .filter-bar > *, .app-page.active .section-header, .app-page.active .specialties-grid > *, .tpx-trial-fab, .tpx-premium-fab) { opacity: 0 !important; }   /* rien ne dépasse du squelette avant le départ */
+html.p1-skel-fondu #p1-skel { display: block; position: absolute; z-index: 50; pointer-events: none; overflow: hidden; }
+html.p1-skel-fondu .p1-sk-section { background: transparent; border-color: transparent; }
+html.p1-skel-fondu .p1-sk-head { background: var(--white); }
 @keyframes p1SkelIn { from { opacity: 0; } to { opacity: 1; } }
 .p1-sk { display: block; border-radius: 8px; background: linear-gradient(90deg, var(--gray-200) 25%, var(--gray-100) 37%, var(--gray-200) 63%); background-size: 400% 100%; animation: p1SkBg 1.4s ease infinite; }
 @keyframes p1SkBg { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
@@ -17020,7 +17024,7 @@ html.p1-skel-in #presentation-section { animation: p1SkelIn 0.35s ease both; }
 .p1-skp-card .p1-skp-fi { width: 50px; height: 50px; border-radius: var(--border-radius-md); margin-bottom: 1rem; }
 .p1-skp-card .p1-skp-ft { width: 60%; height: 17px; margin-bottom: 12px; }
 .p1-skp-card .p1-skp-fl { height: 12px; margin-bottom: 11px; } .p1-skp-card .p1-skp-fl.w70 { width: 70%; }
-@media (prefers-reduced-motion: reduce) { .p1-sk, html.p1-skel .user-auth:not(.logged-in)::after { animation: none; } html.p1-skel-in #main-content, html.p1-skel-in #presentation-section { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .p1-sk, html.p1-skel .user-auth:not(.logged-in)::after { animation: none; } html.p1-skel-in #presentation-section { animation: none; } }
 </style>
 <style id="p1-greet-css">
 /* salutation éphémère du header (le texte vient du message de bienvenue, masqué dans le bandeau) : deux lignes à droite de l'icône du logo, à la place du nom « P1Planner » qui s'efface en fondu ; la position (left) est posée par le script */
@@ -17565,15 +17569,89 @@ html[data-theme="pastel"] .help-tip.help-tip-blue > .help-tip-icon {
         try { window.dispatchEvent(new Event('resize')); } catch (e) {}
     }
     function drop() { ['p1-skel', 'p1-skel-pres'].forEach(function (id) { var sk = document.getElementById(id); if (sk && sk.parentNode) sk.parentNode.removeChild(sk); }); }
+    /* Blocs de la vraie page qui apparaissent en fondu (même liste que la classe d'attente html.p1-skel-cale), et blocs du
+       squelette qui s'effacent. */
+    var VRAIS = '.app-nav, .edn-jrev-btn, #global-todo-btn, .app-page.active .filter-bar > *, .app-page.active .section-header, .app-page.active .specialties-grid > *, .tpx-trial-fab, .tpx-premium-fab';
+    var FAUX = '.p1-sk-navbar, .p1-sk-j, .p1-sk-todo, .p1-sk-tools > .p1-sk, .p1-sk-head, .p1-sk-card';
+    function montrer() {
+        html.classList.remove('p1-skel');
+        relayout(); requestAnimationFrame(relayout); setTimeout(relayout, 120);
+    }
+    function fondre(sk) {
+        /* Le squelette quitte le flux sans bouger (marge, position et largeur figées) et reste borné à l'écran : il
+           n'ajoute aucun défilement à la vraie page. */
+        var cadre = sk.getBoundingClientRect();
+        sk.style.padding = getComputedStyle(sk).padding;
+        sk.style.left = cadre.left + 'px';
+        sk.style.width = cadre.width + 'px';
+        sk.style.maxHeight = Math.max(0, window.innerHeight - cadre.top) + 'px';
+        html.classList.add('p1-skel-fondu', 'p1-skel-cale');
+        montrer();
+        var anims = [], veille = null, fait = false;
+        function fini() {
+            if (fait) return; fait = true; clearTimeout(secours);
+            if (veille) veille.disconnect();
+            html.classList.remove('p1-skel-fondu', 'p1-skel-cale'); drop();
+            anims.forEach(function (a) { try { a.cancel(); } catch (e) {} });
+        }
+        var secours = setTimeout(fini, 4000);
+        function lancer() {
+            var h = window.innerHeight || 800, w = window.innerWidth || 1200, attente = [], vus = [], t0 = null;
+            /* même calcul des deux côtés : le vrai bloc et celui du squelette, au même endroit, partent ensemble */
+            function animer(el, de, vers) {
+                var q = el.getBoundingClientRect();
+                var ordre = Math.max(0, Math.min(1, (q.top / h) * 0.75 + (q.left / w) * 0.25));
+                return el.animate([{ opacity: de }, { opacity: vers }], { duration: 380, delay: Math.round(ordre * 260), easing: 'ease-in-out', fill: 'both' });
+            }
+            /* un bloc redessiné pendant le fondu le reprend au même point */
+            function poser() {
+                document.querySelectorAll(VRAIS).forEach(function (el) {
+                    if (vus.indexOf(el) >= 0 || !el.offsetWidth) return;
+                    vus.push(el);
+                    var a = animer(el, 0, 1);
+                    if (t0 !== null) a.startTime = t0;
+                    anims.push(a);
+                });
+            }
+            poser();
+            sk.querySelectorAll(FAUX).forEach(function (el) {
+                if (!el.offsetWidth) return;
+                var a = animer(el, 1, 0); anims.push(a); attente.push(a.finished);
+            });
+            t0 = document.timeline.currentTime;
+            anims.forEach(function (a) { a.startTime = t0; });
+            var main = document.getElementById('main-content');
+            if (window.MutationObserver && main) { veille = new MutationObserver(poser); veille.observe(main, { childList: true, subtree: true }); }
+            html.classList.remove('p1-skel-cale');
+            Promise.all(attente).then(fini, fini);
+        }
+        /* départ après le dernier recalage (120 ms), une fois trois images fluides de suite (1,5 s au plus) */
+        setTimeout(function () {
+            var avant = 0, calmes = 0, limite = Date.now() + 1500;
+            requestAnimationFrame(function pret(t) {
+                if (fait) return;
+                calmes = avant && t - avant < 50 ? calmes + 1 : 0; avant = t;
+                if (calmes < 3 && Date.now() < limite) { requestAnimationFrame(pret); return; }
+                try { lancer(); } catch (e) { fini(); }
+            });
+        }, 130);
+    }
     function finish() {
         if (done) return; done = true;
         if (!html.classList.contains('p1-skel')) { drop(); return; }
-        html.classList.add('p1-skel-out');
-        setTimeout(function () {
-            html.classList.remove('p1-skel', 'p1-skel-out'); html.classList.add('p1-skel-in'); drop();
-            relayout(); requestAnimationFrame(relayout); setTimeout(relayout, 120);
-            setTimeout(function () { html.classList.remove('p1-skel-in'); }, 400);
-        }, 200);
+        if (html.classList.contains('p1-anon')) {   /* visiteur déconnecté : squelette de la présentation */
+            html.classList.add('p1-skel-out');
+            setTimeout(function () {
+                html.classList.remove('p1-skel-out'); html.classList.add('p1-skel-in'); drop();
+                montrer();
+                setTimeout(function () { html.classList.remove('p1-skel-in'); }, 400);
+            }, 200);
+            return;
+        }
+        var sk = document.getElementById('p1-skel'), calme = false;
+        try { calme = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+        if (!sk || calme || typeof sk.animate !== 'function' || !sk.getBoundingClientRect().height) { drop(); montrer(); return; }
+        try { fondre(sk); } catch (e) { html.classList.remove('p1-skel-fondu', 'p1-skel-cale'); drop(); montrer(); }
     }
     window.p1SkelReady = function (what) {
         try {
@@ -73462,7 +73540,7 @@ html[data-theme="pastel"] .flash-uptodate-check { background: #6fae84; box-shado
         var header = document.getElementById('header'), welcome = document.getElementById('welcome-message'), host = document.getElementById('p1-greet');
         if (!header || !welcome || !host) { setTimeout(headerGreeting, 500); return; }
         var LOGO_MS = 3900;   /* durée de l'animation CSS p1GreetLogoLife */
-        var greeted = false, pill = null, endT = null, logoT = null;
+        var greeted = false, pill = null, endT = null, logoT = null, attente = 0;
         function clean(t) { return String(t || '').replace(/\s+/g, ' ').trim().replace(/\s*!\s*$/, ''); }
         function textNow() { return clean(welcome.textContent); }
         /* salutation (texte avant le nom, virgule comprise) et nom (.user-name) du message de bienvenue */
@@ -73486,7 +73564,7 @@ html[data-theme="pastel"] .flash-uptodate-check { background: #6fae84; box-shado
             }
         }
         function releaseLogo() { clearTimeout(logoT); logoT = null; header.classList.remove('p1-hi-logo'); }
-        function clear() { clearTimeout(endT); endT = null; releaseLogo(); if (pill && pill.parentNode) pill.parentNode.removeChild(pill); pill = null; }
+        function clear() { cancelAnimationFrame(attente); attente = 0; clearTimeout(endT); endT = null; releaseLogo(); if (pill && pill.parentNode) pill.parentNode.removeChild(pill); pill = null; }
         /* le nom du logo s'efface pendant l'affichage et revient un peu après le début du fondu de sortie de la salutation ; minuteur de secours pour la fin */
         function arm() {
             var mine = pill;
@@ -73515,6 +73593,8 @@ html[data-theme="pastel"] .flash-uptodate-check { background: #6fae84; box-shado
         }
         function show() {
             clear();
+            /* départ une fois la page en place : sa mise en page ferait perdre le début de l'apparition */
+            if (document.documentElement.classList.contains('p1-skel')) { attente = requestAnimationFrame(show); return; }
             pill = document.createElement('div'); pill.className = 'p1-greet-pill';
             fill(); host.appendChild(pill); place(); arm();
             var mine = pill;

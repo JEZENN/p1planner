@@ -1218,3 +1218,12 @@ Cahiers, notes et « Programme de la journée » sur téléphone : à la prise d
 - [ ] Les 78 suites navigateur, avec relance des ratés ou interrompues. Restent : `semaine-ecrans` WE13a-tel et WE13d, `planning-liste` PL14, `skel-flash` SF-connecté-390, `train-score` TS12, `work-sessions` T1 clair et sombre — échouent à l'identique avec les pages en ligne avant ce passage. `work-ui` N1 (ordre des Nouveautés : entrée « Colonnes » ajoutée en tête, test pas à jour) vient d'un passage précédent ; la relance de comparaison s'est interrompue avant ce scénario.
 - [ ] Aucun paiement réel ni vrai appareil essayé.
 - [ ] Déjà présent, non corrigé : le formulaire d'avis du tableur dit le message « optionnel », mais les règles exigent 1 à 2 000 caractères ; un message vide est refusé.
+
+## Squelette en fondu, champ d'ami (passage du 31 décembre 2026) — local, rien commité ni déployé
+
+Émulateurs, Chrome sans interface. Toucher et tailles de téléphone **émulés**.
+
+- [x] `skel-fondu.mjs` 21 / 21 : image par image (ordinateur et téléphone, clair / sombre / pastel, Méthode des J activée et désactivée), liste redessinée pendant le fondu, barres de défilement visibles, animations réduites, champ d'ami.
+- [x] `skeleton` 23 / 23 (sa sonde ne mesure « pendant le squelette » que tant que la classe `p1-skel` est posée), `skel-barre` 3 / 3, `skel-deconnecte` 11 / 11, `editeur-chargement` 15 / 15, `greet-logo` 36 / 36, `top-greeting` 22 / 22, `logo-couronne`, `header-slide`, `smoke` ; avant la retouche de la salutation : `tableau-de-bord`, `scrollbar-lock-visual`, `menus-pastille`, `todo-pin`, `theme-font-empty`.
+- [ ] `skel-flash` 4 / 5 au dernier passage (5 / 5 au précédent) : SF-connecté-390, fenêtre To-Do préchauffée presque invisible, échec intermittent présent aussi sur les pages en ligne.
+- [ ] À voir sur un vrai iPhone / iPad : fluidité du fondu.

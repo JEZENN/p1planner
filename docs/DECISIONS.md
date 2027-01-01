@@ -1886,3 +1886,12 @@ Source : TypixClin `Reference-securite-paiement-messages` (lecture seule), adapt
 - Création par l'admin (`isAdminUser()`) d'un **message direct** : `{ userId, userEmail, createdAt, fromAdmin: true, adminReplies: [{ text, sentAt }] }`, dates en chaînes ISO. Mise à jour toujours limitée à `adminReplies`, suppression interdite. C'est la seule écriture admin vers un autre compte ; elle ne touche à aucune donnée de travail.
 - Page admin : aucun champ d'un avis n'est supposé bien typé ; aucune donnée dans un `onclick` (boutons `data-*` + écouteur délégué, sauvegardes comprises) ; l'identifiant du document prime sur un champ `id` glissé dans l'avis. Les messages directs sont étiquetés « Message envoyé » et ne comptent pas comme « à traiter ».
 - Tableur : « Message de P1Planner » pour un message direct, textes échappés, retours à la ligne conservés. Au passage, texte des réponses rendu lisible en thème sombre (il était gris foncé sur fond foncé).
+
+## Squelette de chargement : effacement bloc par bloc (31 décembre 2026)
+Référence : TypixClin (`Reference-squelette-fondu/`), adaptée.
+1. Symptôme : le squelette disparaissait d'un coup, un court passage à vide suivait, puis la page apparaissait.
+2. Choix (compte connecté) : la vraie page est mise en place sous le squelette, qui passe en `position: absolute` sans capter les clics. Chaque bloc du squelette s'efface pendant que le vrai bloc apparaît (380 ms, décalage de 0 à 260 ms du haut-gauche au bas-droite, instant de départ commun). Les vrais blocs restent à `opacity: 0` jusqu'au départ (classe `p1-skel-cale`) : leurs cases, un peu plus hautes, dépasseraient sinon.
+3. Une seule liste (`VRAIS`, dans `#p1-skel-js` et dans la règle `p1-skel-cale`) : navigation, « Révisions J », To-Do, barre de filtres, en-tête de section, cases, boutons flottants d'essai et de couronne. Un bloc ajouté à un endroit doit l'être à l'autre.
+4. Écarts avec la référence : largeur et position du squelette figées en pixels et hauteur bornée à l'écran (il n'ajoute aucun défilement à la vraie page) ; `.specialties-grid > *` au lieu des seules cases de matières, pour couvrir aussi l'état vide.
+5. Visiteur déconnecté : inchangé (`p1-skel-out` puis `p1-skel-in`). Animations réduites ou `Element.animate` absent : affichage direct. Filet de 4 s.
+6. Champ « identifiant de l'ami » : l'exemple est masqué dès que le champ est actif (`!important`, le thème pastel imposant sa couleur à tous les exemples).
